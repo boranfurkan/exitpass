@@ -50,3 +50,4 @@ footer .cols a.tiny { font-size: 12px; color: #b0b5bc; }
 footer .sim { text-align: center; font-size: 12px; color: #a3a8b0; margin-top: 20px; }
 footer .sim a { color: #a3a8b0; }
 @media (max-width: 700px) { .grid2, .grid3, footer .cols { grid-template-columns: 1fr; } header.top { padding: 12px 16px; } nav a { margin-left: 12px; } .hero { padding: 28px; } }
+.logo .mark { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:8px; background:var(--brand); color:#fff; font-size:16px; margin-right:6px; vertical-align:middle; }

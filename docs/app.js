@@ -73,7 +73,7 @@
       ? '<a href="#/manage" class="tiny">Manage subscription</a>' : '<a href="#/help" class="tiny">Subscription FAQ</a>';
     return `
       <header class="top">
-        <a class="logo" href="#/"><span>${B.logo}</span> ${esc(B.name)}</a>
+        <a class="logo" href="#/"><span class="mark">${esc(B.name.replace(/^The /, "")[0])}</span> ${esc(B.name)}</a>
         <nav>
           <a href="#/">Home</a><a href="#/plans">Plans</a><a href="#/help">Help</a>
           <a href="#/account" class="avatar" title="Your account">ST</a>
@@ -170,7 +170,7 @@
   const steps = {
     retention_offer: (i) => `
       <div class="card center offer">
-        <h1>Wait, Sam! Don't go yet 💛</h1>
+        <h1>Wait, Sam! Don't go yet</h1>
         <p>Stay and get <b>50% off for the next 3 months</b>: just ${money(B.price / 2)} a month.</p>
         <a class="btn primary big" href="#/accepted/discount">Claim my 50% off</a>
         <p><a class="tiny" href="${next(i)}">${esc(declineLabel)}</a></p>
@@ -247,8 +247,8 @@
 
   function accepted(kind) {
     const map = {
-      discount: ["discounted", "Your 50% discount is applied! 🎉", "Your " + B.noun + " continues at " + money(B.price / 2) + " a month for 3 months."],
-      free: ["discounted", "3 free months added! 🎉", "Your " + B.noun + " continues. Billing restarts in 3 months."],
+      discount: ["discounted", "Your 50% discount is applied!", "Your " + B.noun + " continues at " + money(B.price / 2) + " a month for 3 months."],
+      free: ["discounted", "3 free months added!", "Your " + B.noun + " continues. Billing restarts in 3 months."],
       pause: ["paused", "Your " + B.noun + " is paused", "It will resume automatically next month."],
       downgrade: ["downgraded", "You're now on Basic", "Your " + B.noun + " continues at " + money(B.basic) + " a month."],
     };

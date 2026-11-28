@@ -156,8 +156,12 @@ function setStatus(text, active = true) { $("statusText").textContent = text; $(
 function add(cls, html) {
   const el = document.createElement("div");
   el.className = "ev " + cls; el.innerHTML = html;
-  $("timeline").appendChild(el);
-  $("timeline").scrollTop = $("timeline").scrollHeight;
+  const tl = $("timeline");
+  const atBottom = tl.scrollHeight - tl.scrollTop - tl.clientHeight < 80;
+  tl.appendChild(el);
+  const toBottom = () => { tl.scrollTop = tl.scrollHeight; };
+  if (atBottom || cls === "ask" || cls === "approval") toBottom();
+  el.querySelectorAll("img").forEach((im) => im.addEventListener("load", () => { if (tl.scrollHeight - tl.scrollTop - tl.clientHeight < 400) toBottom(); }));
   return el;
 }
 const shot = (i) => `/api/runs/${runId}/screenshots/${i}`;
