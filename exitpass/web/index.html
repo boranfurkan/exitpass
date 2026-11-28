@@ -12,7 +12,7 @@
   .brand { font-weight:900; font-size:22px; letter-spacing:-0.02em; } .brand span { color:var(--accent); }
   .tag { color:var(--muted); font-size:14px; }
   main { max-width:1280px; margin:0 auto; padding:0 28px 40px; }
-  .hero { max-width:760px; margin:28px auto 0; text-align:center; }
+  .hero { max-width:920px; margin:28px auto 0; text-align:center; }
   .hero h1 { font-size:44px; line-height:1.08; letter-spacing:-0.03em; margin:0 0 10px; }
   .hero p { color:var(--muted); font-size:18px; margin:0 0 26px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
@@ -20,7 +20,8 @@
   label { font-weight:650; font-size:14px; display:block; margin-bottom:6px; }
   input[type=text] { width:100%; font:inherit; font-size:16px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; }
   .row { display:flex; gap:10px; align-items:center; }
-  .row input { flex:1; }
+  .row input { flex:1; min-width:280px; }
+  .row { flex-wrap:wrap; }
   button, .btn { font:inherit; font-weight:700; border:1px solid var(--line); background:#fff; color:var(--ink); padding:11px 16px; border-radius:12px; cursor:pointer; text-decoration:none; display:inline-block; white-space:nowrap; }
   button.primary { background:var(--ink); color:#fff; border-color:var(--ink); font-size:17px; padding:14px 22px; }
   button.go { background:var(--ok); color:#fff; border-color:var(--ok); }

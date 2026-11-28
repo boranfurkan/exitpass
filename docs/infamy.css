@@ -61,3 +61,7 @@ body.hall { background: #fafaf7; }
 .pats code { font-size: 12px; background: #ffece6; color: #c2410c; padding: 1px 6px; border-radius: 6px; }
 .foot { color: #6b7280; font-size: 14px; }
 @media (max-width: 700px) { .grid4 { grid-template-columns: 1fr 1fr; } .search { display: none; } }
+
+/* Colored headers: keep the letter mark and avatar visible */
+.theme-cartwell .logo .mark, .theme-brawnhouse .logo .mark, .theme-zephyrlink .logo .mark { background:#fff; color:var(--brand); }
+.theme-zephyrlink nav .avatar, .theme-brawnhouse nav .avatar { background:#fff; color:var(--brand); }

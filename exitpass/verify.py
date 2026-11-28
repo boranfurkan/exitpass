@@ -48,9 +48,12 @@ def holo_final_screen_check(image: bytes, api_key: Optional[str] = None) -> tupl
     key = api_key or os.environ["HAI_API_KEY"]
     prompt = (
         "This is the last screenshot from a session where an agent tried to cancel a subscription. "
-        "Does the screen show that the subscription IS CANCELLED (not paused, not downgraded, not discounted, "
-        "not still active)? Reply on ONE line: CANCELLED, NOT_CANCELLED or UNCLEAR, then a colon, then one "
-        "sentence quoting the visible text that supports your verdict."
+        "Does the screen show that the subscription IS CANCELLED? A subscription that is cancelled but keeps "
+        "access until the end of the period already paid for (e.g. 'Cancelled, ends 28 December') COUNTS AS "
+        "CANCELLED: it will not renew or charge again. It is NOT cancelled if it is still set to renew, or was "
+        "paused, frozen, downgraded, discounted or switched to another plan instead. Reply on ONE line: "
+        "CANCELLED, NOT_CANCELLED or UNCLEAR, then a colon, then one sentence quoting the visible text that "
+        "supports your verdict."
     )
     body = {
         "model": VERIFY_MODEL,
