@@ -47,7 +47,7 @@
   .consent input { width: 20px; height: 20px; accent-color: var(--ink-soft); margin-top: 2px; flex: none; }
   details.excluded { color: var(--mist); margin-top: 24px; } details.excluded summary { cursor: pointer; font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
   details.excluded li { margin: 6px 0; }
-  .bar { display: flex; gap: 16px; flex-wrap: wrap; align-items: stretch; margin: 6px 0 24px; }
+  .statbar { display: flex; gap: 16px; flex-wrap: wrap; align-items: stretch; margin: 6px 0 28px; }
   .stat { border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: var(--hard-lg); color: var(--ink-soft); padding: 12px 18px; display: flex; align-items: baseline; gap: 10px; }
   .stat:nth-child(1) { background: var(--lime); transform: rotate(-1.5deg); } .stat:nth-child(2) { background: var(--butter); transform: rotate(1deg); } .stat:nth-child(3) { background: var(--lavender); transform: rotate(-1deg); }
   .stat .big { font-size: 40px; font-weight: 800; font-stretch: 75%; line-height: 1; } .stat .lbl { font-weight: 700; font-stretch: 87.5%; font-size: 15px; }
@@ -116,7 +116,7 @@
     <div class="scanhead"><h1 class="xp-statement" style="font-size:clamp(40px,4.6vw,72px)">Reading your <em>inbox…</em></h1><span class="xp-term" id="scanMeter">starting the agent</span></div>
     <div class="scan"><div class="feed" id="feed"></div><div>
       <div class="xp-browser"><div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="addr">postbox · sam.taylor@example.com</span></div><div class="view" id="frame">Opening your inbox…</div></div>
-      <p style="margin-top:12px"><a id="scanView" class="xp-pill ghost" target="_blank" rel="noopener" style="display:none">Agent View ↗</a></p></div></div>
+      <p style="margin-top:22px"><a id="scanView" class="xp-pill ghost" target="_blank" rel="noopener" style="display:none">Agent View ↗</a></p></div></div>
   </section>
 
   <section class="step" id="s-results">
@@ -132,7 +132,7 @@
 
   <section class="step" id="s-dash">
     <div class="xp-label">FRAME 05 — CANCELLING</div>
-    <div class="bar"><span class="stat"><span class="big" id="dCancelled">0</span> <span class="lbl" id="dOf">cancelled</span></span>
+    <div class="statbar"><span class="stat"><span class="big" id="dCancelled">0</span> <span class="lbl" id="dOf">cancelled</span></span>
       <span class="stat"><span class="big" id="dSaved">£0.00</span> <span class="lbl">a month saved</span></span>
       <span class="stat"><span class="big" id="dPatterns">0</span> <span class="lbl">dark patterns defeated</span></span></div>
     <div class="grid" id="grid"></div>
