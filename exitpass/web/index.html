@@ -58,13 +58,17 @@
   .proof ul { margin:10px 0; padding-left:20px; }
   .stats { display:flex; gap:18px; flex-wrap:wrap; color:#374151; font-weight:650; margin:8px 0; }
   dialog { border:0; padding:0; border-radius:12px; max-width:92vw; } dialog img { max-width:92vw; max-height:88vh; display:block; }
+  .mic.rec { background:var(--bad); color:#fff; border-color:var(--bad); animation:pulse 1s infinite; }
+  .heard { color:var(--muted); font-size:13px; margin-top:6px; }
+  #voiceToggle[aria-pressed="false"] { opacity:.6; }
   @media (max-width: 900px) { #live { grid-template-columns:1fr; } .screen { position:static; } .hero h1 { font-size:34px; } }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">Exit<span>Pass</span></div>
-  <div class="tag">A computer-use agent that cancels subscriptions for you · built on H Agents API</div>
+  <div class="row"><span class="tag">A computer-use agent that cancels subscriptions for you · H Agents API · voice by ElevenLabs</span>
+    <button id="voiceToggle" aria-pressed="true" style="display:none" title="ExitPass speaks its questions; answer by voice or tap">🔊 Voice on</button></div>
 </header>
 <main>
   <section class="hero" id="hero">
@@ -74,7 +78,10 @@
       <form class="start" id="startForm">
         <div>
           <label for="req">What do you want to cancel?</label>
-          <input type="text" id="req" value="Cancel my subscription. I don't want any discounts or pauses.">
+          <div class="row">
+            <input type="text" id="req" value="Cancel my subscription.">
+            <button type="button" class="mic" id="reqMic" style="display:none" title="Say what you want to cancel">🎙 Say it</button>
+          </div>
         </div>
         <div>
           <label for="url">Service website</label>
@@ -127,7 +134,72 @@ function shuffleUrl() {
 }
 function syncPeek() { $("peek").href = $("url").value || "#"; }
 
-fetch("/api/config").then((r) => r.json()).then((c) => { config = c; shuffleUrl(); });
+fetch("/api/config").then((r) => r.json()).then((c) => {
+  config = c; shuffleUrl();
+  if (c.voice) { $("voiceToggle").style.display = "inline-block"; $("reqMic").style.display = "inline-block"; }
+  if (c.public) $("url").readOnly = true;
+});
+
+// ---- Voice (ElevenLabs): ExitPass speaks its questions; you can answer by voice ----
+let voiceOn = true, speechChain = Promise.resolve();
+$("voiceToggle").onclick = () => {
+  voiceOn = !voiceOn;
+  $("voiceToggle").setAttribute("aria-pressed", String(voiceOn));
+  $("voiceToggle").textContent = voiceOn ? "🔊 Voice on" : "🔇 Voice off";
+};
+function speak(text) {
+  if (!config.voice || !voiceOn || !text) return;
+  speechChain = speechChain.then(async () => {
+    try {
+      const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      if (!res.ok) return;
+      const audio = new Audio(URL.createObjectURL(await res.blob()));
+      await new Promise((resolve) => { audio.onended = resolve; audio.onerror = resolve; audio.play().catch(resolve); });
+    } catch (_) {}
+  });
+}
+async function record(button, maxMs = 6000) {
+  // Push to talk: click to start, click again (or wait) to stop. Resolves with an audio Blob.
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const rec = new MediaRecorder(stream);
+  const chunks = [];
+  rec.ondataavailable = (e) => chunks.push(e.data);
+  const done = new Promise((resolve) => (rec.onstop = () => { stream.getTracks().forEach((t) => t.stop()); resolve(new Blob(chunks, { type: rec.mimeType || "audio/webm" })); }));
+  const label = button.textContent;
+  button.classList.add("rec"); button.textContent = "■ Stop";
+  const stop = () => { if (rec.state === "recording") rec.stop(); };
+  button.onclick = stop; setTimeout(stop, maxMs);
+  rec.start();
+  const blob = await done;
+  button.classList.remove("rec"); button.textContent = label;
+  return blob;
+}
+function micHandler(button, onBlob) {
+  button.onclick = async () => {
+    try { const blob = await record(button); await onBlob(blob); }
+    catch (err) { button.title = "Microphone unavailable: " + err; }
+    finally { micHandler(button, onBlob); }
+  };
+}
+micHandler($("reqMic"), async (blob) => {
+  const res = await fetch("/api/stt", { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+  if (res.ok) { const { text } = await res.json(); if (text) $("req").value = text; }
+});
+function addVoiceAnswer(el, promptId) {
+  if (!config.voice) return;
+  const b = document.createElement("button");
+  b.className = "mic"; b.textContent = "🎙 Answer by voice";
+  el.querySelector(".opts").appendChild(b);
+  micHandler(b, async (blob) => {
+    const res = await fetch(`/api/runs/${runId}/voice/${promptId}`, { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+    const data = await res.json().catch(() => ({}));
+    let heard = el.querySelector(".heard");
+    if (!heard) { heard = document.createElement("div"); heard.className = "heard"; el.appendChild(heard); }
+    if (!res.ok) { heard.textContent = data.detail || "Couldn't use that answer."; return; }
+    heard.textContent = `Heard: “${data.transcript}”` + (data.value == null ? ". Sorry, I didn't catch a clear answer. Try again or tap a button." : "");
+    if (data.value == null) speak("Sorry, I didn't catch that. Please try again, or tap a button.");
+  });
+}
 $("shuffle").onclick = shuffleUrl;
 $("url").oninput = syncPeek;
 
@@ -205,6 +277,8 @@ const handlers = {
       b.onclick = () => reply(e.prompt_id, o, el);
       el.querySelector(".opts").appendChild(b);
     });
+    addVoiceAnswer(el, e.prompt_id);
+    speak(`${e.question} Say ${e.options.map((o) => `"${o}"`).join(" or ")}.`);
     notify("ExitPass needs your decision");
   },
   approval: (e) => {
@@ -215,6 +289,8 @@ const handlers = {
     const [yes, no] = el.querySelectorAll("button");
     yes.onclick = () => reply(e.prompt_id, { approved: true }, el);
     no.onclick = () => reply(e.prompt_id, { approved: false, reason: "The user declined this step." }, el);
+    addVoiceAnswer(el, e.prompt_id);
+    speak(`I need your approval for an irreversible step. ${e.action} Shall I go ahead? Say yes or no.`);
     notify("ExitPass needs your approval");
   },
   prompt_resolved: (e) => {
@@ -237,7 +313,10 @@ function finish(e) {
   const title = { verified: "Cancelled. Verified.", unverified: "Cancelled, but not independently verified",
     contradicted: "The agent's claim didn't pass verification", not_cancelled: "Not cancelled" }[v.overall] || "Finished";
   setStatus(title, false);
-  const checks = (v.checks || []).map((c) => `<li>${c.status === "pass" ? "✅" : c.status === "fail" ? "❌" : "❔"} <b>${esc(c.name)}</b>: ${esc(c.detail)}</li>`).join("");
+  speak(v.overall === "verified"
+    ? `Done. Your subscription is cancelled, and I verified it independently. I logged ${e.dark_patterns} dark patterns along the way. The evidence report is ready.`
+    : `${title}. ${r.summary || ""}`);
+  const checks =(v.checks || []).map((c) => `<li>${c.status === "pass" ? "✅" : c.status === "fail" ? "❌" : "❔"} <b>${esc(c.name)}</b>: ${esc(c.detail)}</li>`).join("");
   const det = v.detection ? `<div>Dark-pattern detection: <b>${v.detection.detected.length}/${v.detection.expected.length}</b> types the maze contained${v.detection.missed.length ? ` (missed: ${esc(v.detection.missed.join(", "))})` : ""}</div>` : "";
   const mins = Math.floor((e.duration_s || 0) / 60), secs = (e.duration_s || 0) % 60;
   $("proof").innerHTML = `<div class="proof ${kind}">
@@ -258,16 +337,23 @@ function notify(text) {
   try { document.title = "⚠ " + text; setTimeout(() => (document.title = "ExitPass"), 4000); } catch (_) {}
 }
 
-function listen() {
-  const es = new EventSource(`/api/runs/${runId}/events`);
-  es.onmessage = (m) => {
-    const e = JSON.parse(m.data);
-    if (e.i <= lastIndex) return; // replayed on reconnect
-    lastIndex = e.i;
-    (handlers[e.kind] || (() => {}))(e);
-    if (e.kind === "done") es.close();
-  };
-  es.onerror = () => { if (finished) es.close(); };
+// Poll for events: unlike a stream, this works through proxies and tunnels that buffer responses.
+async function listen() {
+  while (!finished) {
+    try {
+      const res = await fetch(`/api/runs/${runId}/poll?since=${lastIndex}`, { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        for (const e of data.events) {
+          if (e.i <= lastIndex) continue;
+          lastIndex = e.i;
+          try { (handlers[e.kind] || (() => {}))(e); } catch (err) { console.error(err); }
+        }
+        if (data.done) break;
+      }
+    } catch (_) { /* network blip: try again */ }
+    await new Promise((r) => setTimeout(r, 900));
+  }
 }
 </script>
 </body>

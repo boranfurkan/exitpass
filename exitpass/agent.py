@@ -97,7 +97,7 @@ class AutoBridge(Bridge):
 class RunState:
     request: str
     url: str
-    run_id: str = field(default_factory=lambda: time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6])
+    run_id: str = field(default_factory=lambda: time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:12])
     session_id: Optional[str] = None
     agent_view_url: Optional[str] = None
     status: str = "starting"  # starting | running | waiting_for_user | finished | failed

@@ -16,21 +16,29 @@ from typing import Any, Optional
 from urllib.parse import urlparse
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
-from pydantic import BaseModel
-
-from . import gauntlet
-from .agent import Bridge, RunState, run_cancellation
-from .report import save_run
-from .verify import _media_type, fetch_screenshot, verify_run
 
 ROOT = Path(__file__).resolve().parents[1]
-load_dotenv(ROOT / ".env")
+load_dotenv(ROOT / ".env")  # before importing modules that read settings from the environment
+
+from fastapi import FastAPI, HTTPException, Request  # noqa: E402
+from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
+
+from . import gauntlet, voice  # noqa: E402
+from .agent import Bridge, RunState, run_cancellation  # noqa: E402
+from .report import save_run  # noqa: E402
+from .verify import _media_type, fetch_screenshot, verify_run  # noqa: E402
+
 WEB = Path(__file__).resolve().parent / "web"
 GAUNTLET_BASE = os.environ.get("GAUNTLET_BASE_URL", "https://boranfurkan.github.io/exitpass/").rstrip("/") + "/"
 MAX_ACTIVE_RUNS = int(os.environ.get("EXITPASS_MAX_RUNS", "3"))  # free plan: 3 concurrent sessions
 PROMPT_TIMEOUT_S = 600
+# Public demo mode: the agent may only visit the ExitPass Gauntlet, and total usage is capped.
+PUBLIC = os.environ.get("EXITPASS_PUBLIC") == "1"
+MAX_TOTAL_RUNS = int(os.environ.get("EXITPASS_MAX_TOTAL_RUNS", "60" if PUBLIC else "100000"))
+MAX_VOICE_CALLS = int(os.environ.get("EXITPASS_MAX_VOICE_CALLS", "800" if PUBLIC else "100000"))
+MAX_AUDIO_BYTES = 3_000_000
+_voice_calls = 0
 
 
 class WebBridge(Bridge):
@@ -48,7 +56,7 @@ class WebBridge(Bridge):
 
     def _wait(self, kind: str, payload: dict) -> Optional[Any]:
         prompt_id = uuid.uuid4().hex[:10]
-        slot = {"event": threading.Event(), "value": None}
+        slot = {"event": threading.Event(), "value": None, "kind": kind, "options": payload.get("options")}
         self.prompts[prompt_id] = slot
         self.emit(kind, prompt_id=prompt_id, **payload)
         answered = slot["event"].wait(PROMPT_TIMEOUT_S)
@@ -132,7 +140,70 @@ def index() -> str:
 
 @app.get("/api/config")
 def config() -> dict:
-    return {"gauntlet_base": GAUNTLET_BASE, "brands": gauntlet.BRANDS}
+    return {"gauntlet_base": GAUNTLET_BASE, "brands": gauntlet.BRANDS, "voice": voice.enabled(), "public": PUBLIC}
+
+
+def _spend_voice_call() -> None:
+    global _voice_calls
+    if not voice.enabled():
+        raise HTTPException(503, "Voice is not configured")
+    if _voice_calls >= MAX_VOICE_CALLS:
+        raise HTTPException(429, "The voice budget for this demo is used up")
+    _voice_calls += 1
+
+
+class SpeakRequest(BaseModel):
+    text: str
+
+
+@app.post("/api/tts")
+def speak(body: SpeakRequest) -> Response:
+    _spend_voice_call()
+    try:
+        return Response(voice.tts(body.text), media_type="audio/mpeg")
+    except Exception as exc:
+        raise HTTPException(502, f"Voice service error: {exc}")
+
+
+async def _read_audio(request: Request) -> tuple[bytes, str]:
+    audio = await request.body()
+    if not audio or len(audio) > MAX_AUDIO_BYTES:
+        raise HTTPException(400, "Send a short voice clip (under 3 MB)")
+    return audio, request.headers.get("content-type", "audio/webm")
+
+
+@app.post("/api/stt")
+async def transcribe(request: Request) -> dict:
+    _spend_voice_call()
+    audio, ctype = await _read_audio(request)
+    try:
+        return {"text": await asyncio.to_thread(voice.stt, audio, ctype)}
+    except Exception as exc:
+        raise HTTPException(502, f"Voice service error: {exc}")
+
+
+@app.post("/api/runs/{run_id}/voice/{prompt_id}")
+async def voice_reply(run_id: str, prompt_id: str, request: Request) -> dict:
+    """Answer the agent's question or approval request by voice."""
+    run = _run(run_id)
+    slot = run.bridge.prompts.get(prompt_id)
+    if slot is None or slot["event"].is_set():
+        raise HTTPException(409, "That question was already answered.")
+    _spend_voice_call()
+    audio, ctype = await _read_audio(request)
+    try:
+        transcript = await asyncio.to_thread(voice.stt, audio, ctype)
+    except Exception as exc:
+        raise HTTPException(502, f"Voice service error: {exc}")
+    if slot["kind"] == "ask":
+        choice = voice.match_option(transcript, slot["options"] or [])
+        value = choice
+    else:
+        decision = voice.match_approval(transcript)
+        value = None if decision is None else {"approved": decision, "reason": "" if decision else f'The user said: "{transcript}"'}
+    if value is not None:
+        run.bridge.reply(prompt_id, value)
+    return {"transcript": transcript, "value": value}
 
 
 class StartRequest(BaseModel):
@@ -145,6 +216,11 @@ def start(body: StartRequest) -> dict:
     parsed = urlparse(body.url.strip())
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         raise HTTPException(400, "Enter a full website address, starting with https://")
+    if PUBLIC and gauntlet.parse_gauntlet_url(body.url.strip()) is None or (
+            PUBLIC and parsed.netloc != urlparse(GAUNTLET_BASE).netloc):
+        raise HTTPException(400, "This public demo runs on the ExitPass Gauntlet only. Shuffle one, or clone the repo to run ExitPass anywhere.")
+    if len(RUNS) >= MAX_TOTAL_RUNS:
+        raise HTTPException(429, "This demo has reached its run limit for today. Watch the replays in the README.")
     if sum(1 for r in RUNS.values() if not r.done) >= MAX_ACTIVE_RUNS:
         raise HTTPException(429, "Too many cancellations running at once. Try again in a minute.")
     run = Run(body.request.strip() or "Cancel my subscription.", body.url.strip())
@@ -172,6 +248,14 @@ async def events(run_id: str) -> StreamingResponse:
             await asyncio.sleep(0.25)
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/runs/{run_id}/poll")
+def poll(run_id: str, since: int = -1) -> dict:
+    """Polling alternative to the SSE stream; works through any proxy or tunnel that buffers streams."""
+    run = _run(run_id)
+    events = run.bridge.events[since + 1:]
+    return {"events": events, "done": run.done and since + 1 + len(events) >= len(run.bridge.events)}
 
 
 class Reply(BaseModel):
