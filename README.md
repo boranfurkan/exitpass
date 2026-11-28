@@ -13,7 +13,7 @@ Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on th
 
 - 🚀 **Live demo** (hosted on Google Cloud Run): https://exitpass-859158679924.europe-west2.run.app (demo inbox; real Gmail works when you run it locally)
 - 🎲 **Try the Gauntlet yourself:** https://boranfurkan.github.io/exitpass/ (every shuffle builds a new cancellation maze)
-- 🎥 **Demo video:** _link coming_
+- 🎥 **Demo video (2 min):** https://youtu.be/gaQH7Juma3s
 - ▶️ **Public replays** (H Agent View, no login needed):
   - [Voice-driven run: cancelled and verified](https://platform.hcompany.ai/agent-view/73ead477-0eef-47d5-a749-25dd6c38d2e9)
   - [Hardest maze (5 traps): cancelled and verified](https://platform.hcompany.ai/agent-view/bfb09239-2e07-4862-a15d-e70e0b01cb1d)
