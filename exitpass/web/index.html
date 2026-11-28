@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExitPass</title>
+<style>
+  :root { --ink:#121417; --muted:#6b7280; --line:#e7e5e0; --bg:#f7f6f2; --card:#fff; --accent:#ff5a36; --ok:#127a3c; --okbg:#e7f6ec; --warn:#a15c00; --warnbg:#fff4e2; --bad:#b3261e; --badbg:#fdecea; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:18px 28px; }
+  .brand { font-weight:900; font-size:22px; letter-spacing:-0.02em; } .brand span { color:var(--accent); }
+  .tag { color:var(--muted); font-size:14px; }
+  main { max-width:1280px; margin:0 auto; padding:0 28px 40px; }
+  .hero { max-width:760px; margin:28px auto 0; text-align:center; }
+  .hero h1 { font-size:44px; line-height:1.08; letter-spacing:-0.03em; margin:0 0 10px; }
+  .hero p { color:var(--muted); font-size:18px; margin:0 0 26px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  form.start { text-align:left; display:grid; gap:14px; }
+  label { font-weight:650; font-size:14px; display:block; margin-bottom:6px; }
+  input[type=text] { width:100%; font:inherit; font-size:16px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .row input { flex:1; }
+  button, .btn { font:inherit; font-weight:700; border:1px solid var(--line); background:#fff; color:var(--ink); padding:11px 16px; border-radius:12px; cursor:pointer; text-decoration:none; display:inline-block; white-space:nowrap; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); font-size:17px; padding:14px 22px; }
+  button.go { background:var(--ok); color:#fff; border-color:var(--ok); }
+  button.no { background:#fff; color:var(--bad); border-color:#f3c2bd; }
+  button:disabled { opacity:.5; cursor:default; }
+  .hint { color:var(--muted); font-size:13px; }
+  #live { display:none; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap:22px; margin-top:8px; }
+  .statusbar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .pill { display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-weight:650; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--accent); animation:pulse 1.2s infinite; }
+  .dot.idle { animation:none; background:var(--muted); }
+  @keyframes pulse { 50% { opacity:.25; } }
+  .timeline { display:flex; flex-direction:column; gap:10px; max-height:72vh; overflow:auto; padding-right:4px; }
+  .ev { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+  .ev.thought { color:var(--muted); font-style:italic; font-size:14px; background:transparent; border-style:dashed; }
+  .ev.action { font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; color:#374151; background:#fbfaf8; }
+  .ev.pattern { border:1.5px solid #ffc4b5; background:#fff7f4; }
+  .ev.pattern .k { color:#c2410c; font-weight:800; }
+  .ev.pattern img { width:100%; border-radius:8px; margin-top:8px; border:1px solid var(--line); cursor:zoom-in; }
+  .ev.ask, .ev.approval { border:2px solid var(--ink); box-shadow:0 6px 24px rgba(0,0,0,.08); }
+  .ev.ask h3, .ev.approval h3 { margin:0 0 6px; font-size:16px; }
+  .ev .opts { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .ev.resolved { border-width:1px; box-shadow:none; opacity:.75; }
+  .ev.confirm { border:1.5px solid #9fd8b3; background:var(--okbg); color:var(--ok); font-weight:700; }
+  .ev.error { border-color:#f3c2bd; background:var(--badbg); color:var(--bad); }
+  .screen { position:sticky; top:12px; }
+  .screen .frame { background:#111; border-radius:14px; overflow:hidden; aspect-ratio:1280/800; display:grid; place-items:center; color:#888; }
+  .screen img { width:100%; display:block; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .chip { background:#ffece6; color:#c2410c; font-weight:700; border-radius:999px; padding:3px 12px; font-size:13px; }
+  .proof { margin-top:16px; border-radius:16px; padding:22px; }
+  .proof.ok { background:var(--okbg); border:1.5px solid #9fd8b3; } .proof.warn { background:var(--warnbg); border:1.5px solid #f5d29a; } .proof.bad { background:var(--badbg); border:1.5px solid #f3c2bd; }
+  .proof h2 { margin:0 0 6px; font-size:26px; letter-spacing:-0.02em; }
+  .proof .code { font:800 22px ui-monospace,Menlo,monospace; }
+  .proof ul { margin:10px 0; padding-left:20px; }
+  .stats { display:flex; gap:18px; flex-wrap:wrap; color:#374151; font-weight:650; margin:8px 0; }
+  dialog { border:0; padding:0; border-radius:12px; max-width:92vw; } dialog img { max-width:92vw; max-height:88vh; display:block; }
+  @media (max-width: 900px) { #live { grid-template-columns:1fr; } .screen { position:static; } .hero h1 { font-size:34px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Exit<span>Pass</span></div>
+  <div class="tag">A computer-use agent that cancels subscriptions for you · built on H Agents API</div>
+</header>
+<main>
+  <section class="hero" id="hero">
+    <h1>Companies design cancellation to fail.<br>ExitPass fights back.</h1>
+    <p>Tell it what to cancel. It works through the company's own website, turns down offers unless you want them, asks before anything irreversible, and brings back proof.</p>
+    <div class="card">
+      <form class="start" id="startForm">
+        <div>
+          <label for="req">What do you want to cancel?</label>
+          <input type="text" id="req" value="Cancel my subscription. I don't want any discounts or pauses.">
+        </div>
+        <div>
+          <label for="url">Service website</label>
+          <div class="row">
+            <input type="text" id="url" placeholder="https://…">
+            <button type="button" id="shuffle" title="Generate a brand-new dark-pattern maze">🎲 Shuffle gauntlet</button>
+            <a class="btn" id="peek" target="_blank" rel="noopener">Open ↗</a>
+          </div>
+          <div class="hint" style="margin-top:6px">The ExitPass Gauntlet generates a new cancellation maze, full of real-world dark patterns, on every shuffle.</div>
+        </div>
+        <div><button class="primary" type="submit" id="go">Cancel it for me →</button> <span class="hint" id="startErr"></span></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="live">
+    <div>
+      <div class="statusbar">
+        <span class="pill"><span class="dot" id="dot"></span><span id="statusText">Starting…</span></span>
+        <span class="pill" id="meter">step 0</span>
+        <a class="btn" id="agentView" target="_blank" rel="noopener" style="display:none">Watch in Agent View ↗</a>
+        <button id="stop">Stop</button>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <div id="proof"></div>
+    </div>
+    <div class="screen">
+      <div class="frame" id="frame">Waiting for the first screenshot…</div>
+      <div class="hint" id="shotCaption" style="margin-top:6px"></div>
+      <h3 style="margin:18px 0 0">Dark patterns caught: <span id="patternCount">0</span></h3>
+      <div class="chips" id="chips"></div>
+    </div>
+  </section>
+</main>
+<dialog id="zoom"><img id="zoomImg" alt="screenshot"></dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let config = { gauntlet_base: "", brands: {} };
+let runId = null, lastIndex = -1, startedAt = 0, timerHandle = null, steps = 0, cost = null, finished = false;
+
+function shuffleUrl() {
+  const keys = Object.keys(config.brands);
+  if (!keys.length) return;
+  const b = keys[Math.floor(Math.random() * keys.length)];
+  const s = Math.floor(Math.random() * 90000) + 10000;
+  $("url").value = `${config.gauntlet_base}service.html?b=${b}&s=${s}`;
+  syncPeek();
+}
+function syncPeek() { $("peek").href = $("url").value || "#"; }
+
+fetch("/api/config").then((r) => r.json()).then((c) => { config = c; shuffleUrl(); });
+$("shuffle").onclick = shuffleUrl;
+$("url").oninput = syncPeek;
+
+$("startForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("go").disabled = true; $("startErr").textContent = "";
+  const res = await fetch("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ request: $("req").value, url: $("url").value }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { $("startErr").textContent = data.detail || "Could not start."; $("go").disabled = false; return; }
+  runId = data.run_id; startedAt = Date.now();
+  $("hero").style.display = "none"; $("live").style.display = "grid";
+  timerHandle = setInterval(updateMeter, 1000);
+  listen();
+};
+
+$("stop").onclick = async () => { if (runId) await fetch(`/api/runs/${runId}/stop`, { method: "POST" }); };
+
+function updateMeter() {
+  const sec = Math.floor((Date.now() - startedAt) / 1000);
+  const t = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+  $("meter").textContent = `step ${steps} · ${t}` + (cost != null ? ` · $${cost.toFixed(3)}` : "");
+}
+function setStatus(text, active = true) { $("statusText").textContent = text; $("dot").className = active ? "dot" : "dot idle"; }
+
+function add(cls, html) {
+  const el = document.createElement("div");
+  el.className = "ev " + cls; el.innerHTML = html;
+  $("timeline").appendChild(el);
+  $("timeline").scrollTop = $("timeline").scrollHeight;
+  return el;
+}
+const shot = (i) => `/api/runs/${runId}/screenshots/${i}`;
+
+function zoom(src) { $("zoomImg").src = src; $("zoom").showModal(); }
+$("zoom").onclick = () => $("zoom").close();
+
+async function reply(promptId, value, el) {
+  el.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  const res = await fetch(`/api/runs/${runId}/reply`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt_id: promptId, value }) });
+  if (res.ok) el.classList.add("resolved");
+}
+
+let lastThought = "";
+const handlers = {
+  session: (e) => { $("agentView").href = e.agent_view_url; $("agentView").style.display = "inline-block"; setStatus("Working on it"); },
+  state: (e) => { if (e.state === "running") setStatus("Working on it"); },
+  thought: (e) => { if (e.text !== lastThought) { lastThought = e.text; add("thought", "💭 " + esc(e.text)); } },
+  action: (e) => add("action", `▸ ${esc(e.tool)} ${esc(e.summary)}`),
+  screenshot: (e) => {
+    $("frame").innerHTML = `<img src="${shot(e.index)}" alt="Live view of the agent's browser">`;
+    $("frame").querySelector("img").onclick = () => zoom(shot(e.index));
+    $("shotCaption").textContent = `Live view · frame ${e.index + 1}`;
+  },
+  metrics: (e) => { steps = e.steps || steps; cost = e.cost_usd ?? cost; updateMeter(); },
+  dark_pattern: (e) => {
+    const img = e.screenshot_index != null ? `<img src="${shot(e.screenshot_index)}" alt="evidence">` : "";
+    const el = add("pattern", `<span class="k">⚠ Dark pattern #${e.n} · ${esc(e.label)}</span><div>“${esc(e.evidence)}”</div>${img}`);
+    const im = el.querySelector("img"); if (im) im.onclick = () => zoom(im.src);
+    $("patternCount").textContent = e.n;
+    $("chips").insertAdjacentHTML("beforeend", `<span class="chip">${esc(e.label)}</span>`);
+  },
+  ask: (e) => {
+    setStatus("Waiting for you", false);
+    const el = add("ask", `<h3>🤖 ExitPass needs your decision</h3><div>${esc(e.question)}</div><div class="opts"></div>`);
+    el.id = "p-" + e.prompt_id;
+    e.options.forEach((o) => {
+      const b = document.createElement("button");
+      b.textContent = o; if (/cancel/i.test(o)) b.className = "go";
+      b.onclick = () => reply(e.prompt_id, o, el);
+      el.querySelector(".opts").appendChild(b);
+    });
+    notify("ExitPass needs your decision");
+  },
+  approval: (e) => {
+    setStatus("Waiting for your approval", false);
+    const el = add("approval", `<h3>🛑 Approve this irreversible step?</h3><div>${esc(e.action)}</div>
+      <div class="opts"><button class="go">Approve</button><button class="no">Don't do it</button></div>`);
+    el.id = "p-" + e.prompt_id;
+    const [yes, no] = el.querySelectorAll("button");
+    yes.onclick = () => reply(e.prompt_id, { approved: true }, el);
+    no.onclick = () => reply(e.prompt_id, { approved: false, reason: "The user declined this step." }, el);
+    notify("ExitPass needs your approval");
+  },
+  prompt_resolved: (e) => {
+    const el = $("p-" + e.prompt_id);
+    if (el) { el.classList.add("resolved"); el.querySelectorAll("button").forEach((b) => (b.disabled = true)); }
+    if (e.timed_out && el) el.insertAdjacentHTML("beforeend", `<div class="hint">No reply in time. ExitPass kept to your original request.</div>`);
+    setStatus("Working on it");
+  },
+  confirmation: (e) => add("confirm", `✓ Confirmation recorded: <span style="font-family:ui-monospace,Menlo,monospace">${esc(e.code || "(none shown)")}</span>`),
+  verifying: () => { setStatus("Verifying independently…"); add("thought", "🔎 Checking the result independently: confirmation code and a separate Holo read of the final screen…"); },
+  error: (e) => add("error", "✗ " + esc(e.message)),
+  done: (e) => finish(e),
+};
+
+function finish(e) {
+  finished = true; clearInterval(timerHandle); updateMeter();
+  $("stop").style.display = "none";
+  const v = e.verification || {}, r = e.result || {};
+  const kind = { verified: "ok", unverified: "warn", contradicted: "bad", not_cancelled: "bad" }[v.overall] || "warn";
+  const title = { verified: "Cancelled. Verified.", unverified: "Cancelled, but not independently verified",
+    contradicted: "The agent's claim didn't pass verification", not_cancelled: "Not cancelled" }[v.overall] || "Finished";
+  setStatus(title, false);
+  const checks = (v.checks || []).map((c) => `<li>${c.status === "pass" ? "✅" : c.status === "fail" ? "❌" : "❔"} <b>${esc(c.name)}</b>: ${esc(c.detail)}</li>`).join("");
+  const det = v.detection ? `<div>Dark-pattern detection: <b>${v.detection.detected.length}/${v.detection.expected.length}</b> types the maze contained${v.detection.missed.length ? ` (missed: ${esc(v.detection.missed.join(", "))})` : ""}</div>` : "";
+  const mins = Math.floor((e.duration_s || 0) / 60), secs = (e.duration_s || 0) % 60;
+  $("proof").innerHTML = `<div class="proof ${kind}">
+    <h2>${esc(title)}</h2>
+    ${r.confirmation_code ? `<div>Confirmation <span class="code">${esc(r.confirmation_code)}</span></div>` : ""}
+    ${r.access_until ? `<div>Access until <b>${esc(r.access_until)}</b></div>` : ""}
+    <div class="stats"><span>⚠ ${e.dark_patterns} dark patterns logged</span><span>🧭 ${e.steps} steps</span><span>⏱ ${mins}m ${secs}s</span>${e.cost_usd != null ? `<span>💷 $${e.cost_usd.toFixed(3)}</span>` : ""}</div>
+    ${det}<ul>${checks}</ul>
+    ${r.summary ? `<p>${esc(r.summary)}</p>` : ""}
+    ${e.error ? `<p class="hint">${esc(e.error)}</p>` : ""}
+    ${e.report_url ? `<a class="btn" href="${e.report_url}" target="_blank" rel="noopener">Open the evidence report ↗</a>` : ""}
+    <button onclick="location.reload()">Cancel something else</button>
+  </div>`;
+  $("proof").scrollIntoView({ behavior: "smooth" });
+}
+
+function notify(text) {
+  try { document.title = "⚠ " + text; setTimeout(() => (document.title = "ExitPass"), 4000); } catch (_) {}
+}
+
+function listen() {
+  const es = new EventSource(`/api/runs/${runId}/events`);
+  es.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    if (e.i <= lastIndex) return; // replayed on reconnect
+    lastIndex = e.i;
+    (handlers[e.kind] || (() => {}))(e);
+    if (e.kind === "done") es.close();
+  };
+  es.onerror = () => { if (finished) es.close(); };
+}
+</script>
+</body>
+</html>
