@@ -177,7 +177,7 @@ const handlers = {
   session: (e) => { $("agentView").href = e.agent_view_url; $("agentView").style.display = "inline-block"; setStatus("Working on it"); },
   state: (e) => { if (e.state === "running") setStatus("Working on it"); },
   thought: (e) => { if (e.text !== lastThought) { lastThought = e.text; add("thought", "💭 " + esc(e.text)); } },
-  action: (e) => add("action", `▸ ${esc(e.tool)} ${esc(e.summary)}`),
+  action: (e) => add("action", `▸ ${esc(e.summary)}`),
   screenshot: (e) => {
     $("frame").innerHTML = `<img src="${shot(e.index)}" alt="Live view of the agent's browser">`;
     $("frame").querySelector("img").onclick = () => zoom(shot(e.index));

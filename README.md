@@ -1,15 +1,115 @@
-# ExitPass
+# ExitPass 🚪
 
 **Companies design cancellation to fail. ExitPass fights back.**
 
-ExitPass is a computer-use agent that cancels subscriptions for you. It works through the company's own website the way a person would, refuses retention offers unless you say otherwise, asks before anything irreversible, logs every dark pattern it meets with screenshot evidence, and proves the cancellation went through.
+ExitPass is a computer-use agent that cancels subscriptions for you. Tell it what to cancel and it works through the company's own website the way a person would:
+- It finds the buried cancel link.
+- It turns down retention offers unless *you* want them.
+- It asks you before anything irreversible.
+- It logs every dark pattern it meets, with screenshot evidence.
+- It **proves the cancellation went through** with an independent check.
 
 Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on the [H Agents API](https://hub.hcompany.ai/agents-api).
 
-> 🚧 Work in progress during the hackathon.
+- 🎲 **Try the Gauntlet yourself:** https://boranfurkan.github.io/exitpass/ (every shuffle builds a new cancellation maze)
+- 🎥 **Demo video:** _link coming_
 
-## ExitPass Gauntlet
+## Why computer use
 
-[`docs/`](docs/) is a set of fictional subscription services whose cancellation flows are **randomly generated mazes of real-world dark patterns**: hidden cancel links, retention offers, confirmshaming, forced surveys, preselected pause/downgrade options, misdirection, fake countdowns and "call us to cancel". Every shuffle builds a new maze, so the agent can't get through it by following a script.
+There will never be an API for cancelling. Hard-to-cancel flows exist *because* companies don't want you to leave, so the only way through is the interface they built to stop you. ExitPass uses H's Holo models to see that interface, read every label literally (the big bright button almost always keeps you subscribed), and click the way a determined, careful human would.
 
-Live: https://boranfurkan.github.io/exitpass/
+## How it works
+
+```mermaid
+flowchart LR
+  U[You] -->|"Cancel my subscription"| W[ExitPass web app]
+  W -->|inline agent, holo4-27b| S[H Agents API session<br/>cloud browser]
+  S -->|custom tool calls| T[ExitPass tools<br/>on our server]
+  T -->|questions & approvals| U
+  T -->|evidence| E[(Dark patterns + screenshots)]
+  S -->|typed ExitResult| V[Independent verification]
+  V -->|confirmation code check| G[Gauntlet plan]
+  V -->|final-screen read| H[Holo via Models API]
+  V --> R[Evidence report]
+```
+
+- **Agent:** an inline Agents API agent (`holo4-27b`) in a cloud browser that starts on the service's website. A consumer-advocate persona defines the rules: the goal is a *completed* cancellation, never a pause, downgrade or discount the user didn't choose.
+- **Custom tools** run in our process while the agent works in the cloud:
+  - `ask_user(question, options)`: the agent must ask you before accepting any offer.
+  - `request_approval(action)`: required before the final, irreversible click.
+  - `log_dark_pattern(pattern, evidence)`: logs one of 8 dark-pattern types, quoting the on-screen text and attaching the screenshot.
+  - `record_confirmation(code, page_text)`: captures the proof.
+- **Typed result:** a Pydantic `ExitResult` (status, confirmation code, access-until date, account status quoted verbatim).
+- **Independent verification:** ExitPass never reports a cancellation it can't prove.
+  1. **Confirmation code:** on the Gauntlet, the code the agent reports must equal the one the service issued. Both derive from the maze's seed, and the agent can only see it by actually reaching the final page.
+  2. **Final screen:** a *separate* Holo call (Models API) reads the last screenshot and must agree the subscription is cancelled, not paused, downgraded or discounted. This check works on any website.
+  3. **Detection score:** logged dark patterns are scored against the maze's ground truth.
+- **Evidence report:** a self-contained HTML page per run showing the verdict, your decisions, each dark pattern with its screenshot, and the final screen. It's what you'd send to a regulator or your bank.
+
+## The ExitPass Gauntlet
+
+[`docs/`](docs/) contains fictional subscription services (a gym, a streaming service, a newspaper, cloud storage, a meal kit) whose cancellation flows are **generated from a seed** using real-world dark patterns:
+
+| Pattern | Example |
+|---|---|
+| `hidden_cancel_path` | The cancel link is buried in a footer, a "More options" accordion or a help article |
+| `retention_offer` | "Wait, Sam! 50% off for 3 months" |
+| `confirmshaming` | "No thanks, I prefer paying full price" |
+| `forced_action` | A mandatory survey that needs 15+ characters |
+| `preselected_option` | A pause or downgrade selected, or a marketing opt-in ticked, by default |
+| `misdirection` | The cancel button is grey and small, the "keep" button is bright and big, or the two are swapped |
+| `false_urgency` | A "final offer" with a ticking countdown |
+| `channel_switch` | "Please call us to cancel" (with a tiny online link) |
+
+Each maze has 3 to 5 obstacles in random order, plus a final confirmation page, with random entry points and wording. Because each maze is new, the agent has to *read and reason* rather than follow a script. [`exitpass/gauntlet.py`](exitpass/gauntlet.py) mirrors the generator in Python, and [`tests/test_gauntlet_parity.py`](tests/test_gauntlet_parity.py) checks that the browser and Python versions agree, so every run can be verified independently.
+
+## Reliability
+
+`python -m exitpass.bench --runs 6 --parallel 3 --seed 2026` runs ExitPass on freshly shuffled mazes on auto-pilot and verifies each run independently.
+
+_Results: coming in the next commit._
+
+## Run it
+
+```bash
+git clone https://github.com/boranfurkan/exitpass && cd exitpass
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # Python 3.10+
+cp .env.example .env    # add your HAI_API_KEY from https://platform.hcompany.ai/settings/api-keys
+
+.venv/bin/python -m exitpass.server       # web app → http://127.0.0.1:8000
+.venv/bin/python -m exitpass.cli          # terminal: shuffles a gauntlet; you answer questions in the terminal
+.venv/bin/python -m exitpass.cli --auto   # auto-pilot: keeps cancelling, approves
+.venv/bin/python -m pytest -q             # parity tests
+```
+
+## Project layout
+
+```
+docs/                  ExitPass Gauntlet (static site on GitHub Pages)
+  core.js              seeded maze plan + confirmation code
+  app.js               the simulated service and its dark-pattern flows
+exitpass/
+  agent.py             inline agent, custom tools, event handling, ExitResult
+  prompts.py           consumer-advocate instructions and task
+  verify.py            independent verification (code check + Holo final-screen read)
+  report.py            HTML evidence report
+  server.py            FastAPI web app (live view, decisions, approvals over SSE)
+  web/index.html       the UI
+  gauntlet.py          Python mirror of docs/core.js
+  bench.py             reliability benchmark
+  cli.py               terminal interface
+```
+
+## Safety and user control
+
+- ExitPass never accepts an offer, pause or downgrade on its own; it asks. If your request already says "no offers", it declines on your behalf and says so.
+- It never clicks the irreversible button without your explicit approval.
+- It never shares personal data, payment details or passwords; if a site asks, it stops and asks you.
+- It unticks pre-ticked marketing consent.
+- The Gauntlet is entirely fictional: no real companies, accounts or payments.
+
+## Built with
+
+[H Company Agents API](https://hub.hcompany.ai/agents-api) and the `hai-agents` Python SDK · Holo4 through the [Models API](https://hub.hcompany.ai/models-api/overview) · FastAPI · GitHub Pages
+
+MIT licensed.

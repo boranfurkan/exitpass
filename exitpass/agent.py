@@ -13,7 +13,7 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from hai_agents import Agent, AnswerValidationError, BrowserMode_Visual, Client, Environment_Web, tool
 
@@ -51,10 +51,10 @@ CUSTOM_TOOLS = {"ask_user", "request_approval", "log_dark_pattern", "record_conf
 class ExitResult(BaseModel):
     status: Literal["cancelled", "not_cancelled", "blocked"]
     service_name: str
-    confirmation_code: Optional[str] = None
-    access_until: Optional[str] = None
-    account_status_text: str = ""
-    summary: str
+    confirmation_code: Optional[str] = Field(None, description="Exactly as shown on screen.")
+    access_until: Optional[str] = Field(None, description="Date access ends, as shown on screen.")
+    account_status_text: str = Field("", description="The status line on the account page, quoted verbatim.")
+    summary: str = Field(description="At most two short sentences for the user. Dark patterns are already logged; don't list them.")
 
 
 class Bridge:
@@ -183,6 +183,27 @@ def _short(value: Any, n: int = 160) -> str:
     return text if len(text) <= n else text[: n - 1] + "…"
 
 
+HIDDEN_ACTIONS = {"answer", "update_plan", "wait"}
+
+
+def describe_action(name: str, args: dict) -> str:
+    """A human sentence for a browser action, e.g. 'Click · "Decline offer" link'."""
+    element = args.get("element") or args.get("description") or ""
+    if name.startswith("click"):
+        return f"Click · {element}" if element else "Click"
+    if name in {"write", "type", "type_web"}:
+        return f'Type "{_short(args.get("text", ""), 60)}"' + (f" into {element}" if element else "")
+    if name.startswith("scroll"):
+        return f"Scroll {args.get('direction', '')}".strip()
+    if name in {"go_to_web", "navigate", "goto"}:
+        return f"Open {args.get('url', '')}"
+    if name in {"go_back", "back"}:
+        return "Go back"
+    if name.startswith("key") or name == "press":
+        return f"Press {args.get('key') or args.get('keys') or ''}".strip()
+    return f"{name} {_short(args, 80)}"
+
+
 def handle_event(state: RunState, bridge: Bridge, event: Any) -> None:
     """Turn raw session events into state updates and UI events."""
     etype = getattr(event, "type", "")
@@ -201,10 +222,11 @@ def handle_event(state: RunState, bridge: Bridge, event: Any) -> None:
                 bridge.emit("thought", text=_short(thought, 280))
             for req in getattr(data, "tool_reqs", None) or []:
                 name = getattr(req, "tool_name", "")
-                if name and name not in CUSTOM_TOOLS and name != "answer":
-                    action = {"tool": name, "args": getattr(req, "args", {}) or {}, "t": time.time()}
+                if name and name not in CUSTOM_TOOLS and name not in HIDDEN_ACTIONS:
+                    args = getattr(req, "args", {}) or {}
+                    action = {"tool": name, "args": args, "t": time.time()}
                     state.actions.append(action)
-                    bridge.emit("action", tool=name, summary=_short(action["args"], 120))
+                    bridge.emit("action", tool=name, summary=_short(describe_action(name, args), 140))
     elif etype == "MetricsUpdateEvent" and data is not None:
         metrics = getattr(data, "metrics", None)
         if metrics is not None:
