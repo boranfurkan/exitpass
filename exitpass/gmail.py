@@ -185,12 +185,60 @@ def _parse(text: str) -> dict:
     return InboxScan.model_validate(json.loads(text[start:end + 1])).model_dump()
 
 
+CHUNK_LINES = 36  # emails per Holo call: small prompts keep its reasoning short enough to finish the JSON
+
+
+def _chunks(messages: list[dict], per_sender: int = 3, cap: int = 140, size: int = CHUNK_LINES) -> list[list[str]]:
+    """Newest few emails per sender, packed into batches that keep each sender's emails together."""
+    groups: dict[str, list[str]] = {}
+    total = 0
+    for m in messages:
+        key = _sender_name(m["from"]).lower()
+        group = groups.setdefault(key, [])
+        if len(group) >= per_sender:
+            continue
+        group.append(f"- From: {_sender_name(m['from'])} | Date: {m['date'][:31]} | Subject: {m['subject'][:140]} | Preview: {m['snippet'][:220]}")
+        total += 1
+        if total >= cap:
+            break
+    batches: list[list[str]] = [[]]
+    for group in groups.values():
+        if batches[-1] and len(batches[-1]) + len(group) > size:
+            batches.append([])
+        batches[-1].extend(group)
+    return [b for b in batches if b]
+
+
+def _extract_batch(lines: list[str]) -> Optional[dict]:
+    prompt = EXTRACT_PROMPT + "\n".join(lines)
+    for attempt in (prompt, prompt + "\n\nReturn valid JSON only."):
+        try:
+            return _parse(_call_holo(attempt))
+        except Exception as exc:  # retry once, then let the other batches carry the scan
+            print(f"[gmail] Holo batch of {len(lines)} emails failed: {type(exc).__name__}: {exc}", flush=True)
+    return None
+
+
+def _key(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
 def extract(messages: list[dict]) -> dict:
-    """Ask Holo (Models API) to turn the candidate emails into a typed InboxScan."""
-    if not messages:
+    """Ask Holo (Models API) to turn the candidate emails into a typed InboxScan, in parallel batches."""
+    batches = _chunks(messages)
+    if not batches:
         return {"subscriptions": [], "excluded": []}
-    prompt = EXTRACT_PROMPT + "\n".join(_compact(messages))
-    try:
-        return _parse(_call_holo(prompt))
-    except Exception:
-        return _parse(_call_holo(prompt + "\n\nReturn valid JSON only."))
+    with ThreadPoolExecutor(max_workers=len(batches)) as pool:
+        results = list(pool.map(_extract_batch, batches))
+    ok = [r for r in results if r is not None]
+    if not ok:
+        raise ValueError("Holo couldn't read these emails; please scan again")
+    subscriptions, seen, excluded = [], set(), []
+    for r in ok:
+        for sub in r["subscriptions"]:
+            if _key(sub["service_name"]) not in seen:
+                seen.add(_key(sub["service_name"]))
+                subscriptions.append(sub)
+        excluded.extend(r["excluded"])
+    print(f"[gmail] {len(batches)} batches, {len(ok)} read, {len(subscriptions)} subscriptions", flush=True)
+    return {"subscriptions": subscriptions, "excluded": excluded}
