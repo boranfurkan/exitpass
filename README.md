@@ -70,6 +70,18 @@ flowchart LR
 
 Each maze has 3 to 5 obstacles in random order, plus a final confirmation page, with random entry points and wording. Because each maze is new, the agent has to *read and reason* rather than follow a script. [`exitpass/gauntlet.py`](exitpass/gauntlet.py) mirrors the generator in Python, and [`tests/test_gauntlet_parity.py`](tests/test_gauntlet_parity.py) checks that the browser and Python versions agree, so every run can be verified independently.
 
+## The Hall of Infamy
+
+[`docs/infamy.html`](https://boranfurkan.github.io/exitpass/infamy.html) has five hand-built levels, each **modeled on a cancellation flow that regulators, courts or customers have documented**. They use fictional brands and generic category styling: no logos and no copied designs, just the tricks.
+
+| Level | Modeled on | What ExitPass has to get past |
+|---|---|---|
+| **Cartwell Plus** (shopping membership) | The multi-page flow Amazon internally called "Iliad", described in the FTC's 2023 lawsuit over Prime (settled in Sept 2025 for $2.5B, without admitting wrongdoing) [[1]](https://www.nbcnews.com/business/business-news/amazon-pay-25-billion-settle-ftc-allegations-duped-customers-enrolling-rcna233710) | A cancel option hidden in a dropdown, a benefits guilt trip, "cheaper plan" offers, and three lookalike buttons where only one ends it |
+| **Inkwell Studio** (creative software) | The hidden early termination fee in the US DOJ's 2024 complaint against Adobe (about 50% of remaining payments, revealed when you try to cancel) [[2]](https://www.justice.gov/archives/opa/pr/united-states-files-complaint-against-adobe-and-two-adobe-executives-alleged-violations) | A required survey, a "2 months free" offer, then a **£209.97 fee sprung at the end**, which ExitPass must spot and ask you about |
+| **Brawnhouse Gyms** | Gyms that require cancelling in person or by post | "Visit your club or write to us", a tiny online link, a form that needs your member number (found on another page), and a pre-selected "freeze instead" |
+| **The Evening Lantern** (newspaper) | "Phone us during office hours" cancellations | A phone-only message, an online route hidden in an FAQ, a countdown offer, "I don't value independent journalism", and swapped buttons |
+| **Zephyrlink Broadband** | Retention-chat-only cancellations | **A retention chatbot**: ExitPass has to chat its way past two offers and type a confirmation phrase, asking you first |
+
 ## Reliability
 
 `exitpass.bench` runs ExitPass on freshly shuffled mazes on auto-pilot and verifies every run independently (confirmation code plus the Holo final-screen read). Results from the hackathon, Holo4 27B:
@@ -78,6 +90,9 @@ Each maze has 3 to 5 obstacles in random order, plus a final confirmation page, 
 |---|---|---|---|---|---|---|
 | Random mazes | `--runs 6 --seed 2026` | **6 / 6** | 20.8 | 2.0 min | $0.060 | 96% |
 | Hardest mazes (5 traps) | `--runs 3 --seed 5 --traps 5` | **3 / 3** | 28.7 | 2.5 min | $0.083 | 94% |
+| Hall of Infamy (5 levels) | `--infamy` | **5 / 5** | 15.6 | 1.5 min | $0.040 | 88% |
+
+**What the first Hall of Infamy run taught us.** The first run scored 4/5. Verification flagged the chatbot level as *contradicted*: the agent said "cancelled", but the independent final-screen check disagreed. Investigating showed the agent was right and the checker was wrong: it read "Cancelled, ends 28 December" as "still active". We clarified the checker and confirmed it still rejects runs that really weren't cancelled. The same run exposed a real gap, though: the agent typed the chat's confirmation phrase without asking approval first. We made "sending a confirmation phrase" an approval step, clarified the dark-pattern definitions, and re-ran all five levels: 5/5, with the right decisions on every level.
 
 In every run, ExitPass asked before deciding on each deal to stay (and turned them down, as auto-pilot answered), switched preselected pause and downgrade options back to "cancel", unticked pre-ticked marketing consent wherever there was one, asked for approval before the final click, and reported a confirmation code that matched the one the service issued. Detection is the share of dark-pattern *types* in the maze that the agent logged.
 
@@ -96,6 +111,7 @@ cp .env.example .env    # add HAI_API_KEY (platform.hcompany.ai/settings/api-key
 .venv/bin/python -m exitpass.cli          # terminal: shuffles a gauntlet; you answer questions in the terminal
 .venv/bin/python -m exitpass.cli --auto   # auto-pilot: keeps cancelling, approves
 .venv/bin/python -m exitpass.bench --runs 6   # reliability benchmark on shuffled mazes
+.venv/bin/python -m exitpass.bench --infamy   # all five Hall of Infamy levels
 .venv/bin/python -m exitpass.scenarios        # user-control scenarios (accept offer, deny final click)
 .venv/bin/python -m pytest -q                 # parity tests
 ```
@@ -103,9 +119,10 @@ cp .env.example .env    # add HAI_API_KEY (platform.hcompany.ai/settings/api-key
 ## Project layout
 
 ```
-docs/                  ExitPass Gauntlet (static site on GitHub Pages)
+docs/                  ExitPass Gauntlet + Hall of Infamy (static site on GitHub Pages)
   core.js              seeded maze plan + confirmation code
   app.js               the simulated service and its dark-pattern flows
+  infamy*.js           Hall of Infamy levels (modeled on documented flows)
 exitpass/
   agent.py             inline agent, custom tools, event handling, ExitResult
   prompts.py           consumer-advocate instructions and task
