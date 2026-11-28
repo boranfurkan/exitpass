@@ -115,8 +115,20 @@ def verify_run(state: RunState, api_key: Optional[str] = None) -> dict:
             "recall": round(len(hit) / len(expected_set), 2) if expected_set else None,
         }
 
-    claimed = (state.result or {}).get("status") == "cancelled"
     critical = [c for c in checks if c["name"] in {"Confirmation code", "Final screen (independent Holo check)"}]
+    # The agent can end its session without submitting a final answer. When it recorded the
+    # confirmation and both independent checks pass, the evidence decides, not the missing claim.
+    if state.result is None and state.confirmation and len(critical) == 2 and all(c["status"] == "pass" for c in critical):
+        state.result = {
+            "status": "cancelled",
+            "service_name": "",
+            "confirmation_code": reported,
+            "access_until": None,
+            "account_status_text": "",
+            "summary": "Cancelled. The agent ended without a final summary, so this result comes from the "
+                       "matching confirmation code and the independent final-screen check.",
+        }
+    claimed = (state.result or {}).get("status") == "cancelled"
     if claimed and critical and all(c["status"] == "pass" for c in critical):
         overall = "verified"
     elif claimed and any(c["status"] == "fail" for c in critical):
