@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import threading
 import time
 import uuid
@@ -26,6 +27,7 @@ from pydantic import BaseModel  # noqa: E402
 
 from . import gauntlet, voice  # noqa: E402
 from .agent import Bridge, RunState, run_cancellation  # noqa: E402
+from .discover import enrich, run_discovery  # noqa: E402
 from .report import save_run  # noqa: E402
 from .verify import _media_type, fetch_screenshot, verify_run  # noqa: E402
 
@@ -56,7 +58,8 @@ class WebBridge(Bridge):
 
     def _wait(self, kind: str, payload: dict) -> Optional[Any]:
         prompt_id = uuid.uuid4().hex[:10]
-        slot = {"event": threading.Event(), "value": None, "kind": kind, "options": payload.get("options")}
+        slot = {"event": threading.Event(), "value": None, "kind": kind, "options": payload.get("options"),
+                "question": payload.get("question"), "action": payload.get("action")}
         self.prompts[prompt_id] = slot
         self.emit(kind, prompt_id=prompt_id, **payload)
         answered = slot["event"].wait(PROMPT_TIMEOUT_S)
@@ -86,10 +89,32 @@ class WebBridge(Bridge):
         return bool(value.get("approved")), str(value.get("reason") or "")
 
 
+FEE_RE = re.compile(r"\b(fee|fees|charge|charged|penalt)", re.I)
+
+
+class PreapprovedBridge(WebBridge):
+    """One-click mode: the user consented up front to decline every offer and confirm each cancellation.
+    Money is still the user's call: any fee or charge is escalated to them."""
+
+    def ask(self, question: str, options: list[str]) -> str:
+        if FEE_RE.search(question) or any(re.search(r"\bpay\b", o, re.I) for o in options):
+            return super().ask(question, options)
+        choice = next((o for o in options if "cancel" in o.lower() and "keep" in o.lower()), None)
+        choice = choice or next((o for o in options if "cancel" in o.lower()), options[0])
+        self.emit("auto_decision", question=question, answer=choice)
+        return f"{choice} (the user pre-authorised declining all offers)"
+
+    def approve(self, action: str) -> tuple[bool, str]:
+        self.emit("auto_approval", action=action)
+        return True, ""
+
+
 class Run:
-    def __init__(self, request: str, url: str) -> None:
+    def __init__(self, request: str, url: str, bridge: Optional[WebBridge] = None, label: str = "") -> None:
         self.state = RunState(request=request, url=url)
-        self.bridge = WebBridge()
+        self.bridge = bridge or WebBridge()
+        self.label = label
+        self.queued = False
         self.session: Any = None
         self.report: Optional[Path] = None
         self.done = False
@@ -122,7 +147,69 @@ class Run:
             self.done = True
 
 
+class DiscoveryRun(Run):
+    def _work(self) -> None:
+        def on_session(session: Any) -> None:
+            self.session = session
+
+        try:
+            run_discovery(self.state.url, self.bridge, state=self.state, on_session=on_session)
+            found = enrich(self.state.result or {}, GAUNTLET_BASE)
+            self.state.verification = None
+            self.bridge.emit("discovered", error=self.state.error, steps=self.state.steps, cost_usd=self.state.cost_usd, **found)
+        finally:
+            self.done = True
+
+
+class Bulk:
+    """Cancel several subscriptions at once, keeping within the plan's concurrent-session limit."""
+
+    def __init__(self, items: list[dict], preapproved: bool) -> None:
+        self.id = uuid.uuid4().hex[:12]
+        self.runs: list[Run] = []
+        for item in items:
+            bridge = PreapprovedBridge() if preapproved else WebBridge()
+            request = "Cancel my subscription." + (" I don't want any offers, discounts, pauses or downgrades." if preapproved else "")
+            run = Run(request, item["url"], bridge=bridge, label=item.get("service_name", ""))
+            run.price = float(item.get("price_gbp_per_month") or 0)
+            run.queued = True
+            RUNS[run.state.run_id] = run
+            self.runs.append(run)
+        threading.Thread(target=self._schedule, daemon=True).start()
+
+    def _schedule(self) -> None:
+        for run in self.runs:
+            while sum(1 for r in RUNS.values() if not r.done and not r.queued) >= MAX_ACTIVE_RUNS:
+                time.sleep(2)
+            run.queued = False
+            run.thread.start()
+
+    def summary(self) -> dict:
+        cards = []
+        for run in self.runs:
+            s, pending = run.state, None
+            for pid, slot in list(run.bridge.prompts.items()):
+                if not slot["event"].is_set():
+                    pending = {"prompt_id": pid, "kind": slot["kind"], "question": slot.get("question"),
+                               "options": slot.get("options"), "action": slot.get("action")}
+            ver = s.verification or {}
+            phase = "queued" if run.queued else ("done" if run.done else ("waiting" if pending else "running"))
+            cards.append({
+                "run_id": s.run_id, "service": run.label, "price": run.price, "phase": phase, "steps": s.steps,
+                "shot": len(s.screenshots) - 1, "patterns": [p["label"] for p in s.dark_patterns], "pending": pending,
+                "overall": ver.get("overall"), "code": (s.result or {}).get("confirmation_code"),
+                "access_until": (s.result or {}).get("access_until"), "agent_view_url": s.agent_view_url,
+                "report_url": f"/api/runs/{s.run_id}/report" if run.report else None, "error": s.error,
+                "auto": [e for e in run.bridge.events if e["kind"] in ("auto_decision", "auto_approval")][-3:],
+            })
+        cancelled = [c for c in cards if c["overall"] == "verified"]
+        return {"cards": cards, "done": all(c["phase"] == "done" for c in cards),
+                "cancelled": len(cancelled), "saved_monthly": round(sum(c["price"] for c in cancelled), 2),
+                "patterns": sum(len(c["patterns"]) for c in cards)}
+
+
 RUNS: dict[str, Run] = {}
+BULKS: dict[str, Bulk] = {}
 app = FastAPI(title="ExitPass")
 
 
@@ -222,7 +309,7 @@ def start(body: StartRequest) -> dict:
         raise HTTPException(400, "This public demo runs on the ExitPass Gauntlet only. Shuffle one, or clone the repo to run ExitPass anywhere.")
     if len(RUNS) >= MAX_TOTAL_RUNS:
         raise HTTPException(429, "This demo has reached its run limit for today. Watch the replays in the README.")
-    if sum(1 for r in RUNS.values() if not r.done) >= MAX_ACTIVE_RUNS:
+    if sum(1 for r in RUNS.values() if not r.done and not r.queued) >= MAX_ACTIVE_RUNS:
         raise HTTPException(429, "Too many cancellations running at once. Try again in a minute.")
     run = Run(body.request.strip() or "Cancel my subscription.", body.url.strip())
     RUNS[run.state.run_id] = run
@@ -257,6 +344,57 @@ def poll(run_id: str, since: int = -1) -> dict:
     run = _run(run_id)
     events = run.bridge.events[since + 1:]
     return {"events": events, "done": run.done and since + 1 + len(events) >= len(run.bridge.events)}
+
+
+@app.get("/inbox", response_class=HTMLResponse)
+def inbox_page() -> str:
+    return (WEB / "inbox.html").read_text()
+
+
+@app.post("/api/discover")
+def discover() -> dict:
+    if len(RUNS) >= MAX_TOTAL_RUNS:
+        raise HTTPException(429, "This demo has reached its run limit for today.")
+    if sum(1 for r in RUNS.values() if not r.done and not r.queued) >= MAX_ACTIVE_RUNS:
+        raise HTTPException(429, "Too many agents running right now. Try again in a minute.")
+    run = DiscoveryRun("Scan my inbox for subscriptions", GAUNTLET_BASE + "mail.html")
+    RUNS[run.state.run_id] = run
+    run.thread.start()
+    return {"run_id": run.state.run_id}
+
+
+class BulkItem(BaseModel):
+    service_name: str
+    url: str
+    price_gbp_per_month: Optional[float] = None
+
+
+class BulkRequest(BaseModel):
+    items: list[BulkItem]
+    preapproved: bool = True
+
+
+@app.post("/api/bulk")
+def start_bulk(body: BulkRequest) -> dict:
+    items = [i.model_dump() for i in body.items][:10]
+    if not items:
+        raise HTTPException(400, "Pick at least one subscription.")
+    for item in items:
+        if gauntlet.parse_gauntlet_url(item["url"]) is None or (PUBLIC and urlparse(item["url"]).netloc != urlparse(GAUNTLET_BASE).netloc):
+            raise HTTPException(400, f"{item['service_name']}: this demo can only cancel ExitPass Gauntlet services.")
+    if len(RUNS) + len(items) > MAX_TOTAL_RUNS:
+        raise HTTPException(429, "This demo has reached its run limit for today.")
+    bulk = Bulk(items, body.preapproved)
+    BULKS[bulk.id] = bulk
+    return {"bulk_id": bulk.id, "run_ids": [r.state.run_id for r in bulk.runs]}
+
+
+@app.get("/api/bulk/{bulk_id}")
+def bulk_status(bulk_id: str) -> dict:
+    bulk = BULKS.get(bulk_id)
+    if bulk is None:
+        raise HTTPException(404, "Unknown batch")
+    return bulk.summary()
 
 
 class Reply(BaseModel):

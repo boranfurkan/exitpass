@@ -20,6 +20,20 @@ Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on th
   - [User accepts the offer → ExitPass keeps the subscription](https://platform.hcompany.ai/agent-view/7b94b653-6df2-4a91-8ac7-7eb302b45062)
   - [User denies the final click → ExitPass stops](https://platform.hcompany.ai/agent-view/d9bf4985-69c9-4011-b4ca-20443ce0c6ea)
 
+## Find every subscription, cancel them in one click
+
+Open **`/inbox`** in the web app:
+
+1. **Sign in and connect your inbox.** An ExitPass agent reads the mailbox **by computer use**, the way you would. Email has no "list my subscriptions" API either. It's read-only: it never replies, deletes or clicks out.
+2. **See what you're paying for.** In the demo inbox it finds 8 active subscriptions, *£276.93 a month, £3,323.16 a year*. It correctly leaves out a one-off purchase, a free newsletter, an already-cancelled subscription, a train ticket and an appointment reminder, and shows which email each subscription came from.
+3. **Tick and click "Cancel".** One ExitPass agent per subscription works in parallel, within your plan's concurrent-session limit (the rest wait in a queue). Live mini-views, dark-pattern chips, and a running "£ saved a month" total update as they go.
+
+**Your one click is explicit, up-front consent:** decline every offer and confirm each cancellation. **Money stays your call**: any fee or charge (like Inkwell's £209.97 early termination fee) still stops that agent and asks you on its card.
+
+**Tested end to end:** the scan found all 8 subscriptions and excluded all 5 distractors. One click cancelled 4 subscriptions (broadband via the retention chatbot, the creative-software plan with its fee, a streaming service and a newspaper), with 3 running at once and 1 queued: **4/4 cancelled and verified, £127.97 a month saved, 24 dark patterns defeated**, with the fee escalated to the user as designed.
+
+> **Demo note:** "Postbox" is a fictional mailbox, so we never touch a real inbox or real subscriptions during a demo. In production, the same scan would run on the user's real webmail in their own signed-in browser profile, or on a read-only Gmail or Outlook connection.
+
 ## Why computer use
 
 There will never be an API for cancelling. Hard-to-cancel flows exist *because* companies don't want you to leave, so the only way through is the interface they built to stop you. ExitPass uses H's Holo models to see that interface, read every label literally (the big bright button almost always keeps you subscribed), and click the way a determined, careful human would.
@@ -107,7 +121,7 @@ git clone https://github.com/boranfurkan/exitpass && cd exitpass
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # Python 3.10+
 cp .env.example .env    # add HAI_API_KEY (platform.hcompany.ai/settings/api-keys); optional ELEVENLABS_API_KEY for voice
 
-.venv/bin/python -m exitpass.server       # web app → http://127.0.0.1:8000
+.venv/bin/python -m exitpass.server       # web app → http://127.0.0.1:8000 (inbox flow at /inbox)
 .venv/bin/python -m exitpass.cli          # terminal: shuffles a gauntlet; you answer questions in the terminal
 .venv/bin/python -m exitpass.cli --auto   # auto-pilot: keeps cancelling, approves
 .venv/bin/python -m exitpass.bench --runs 6   # reliability benchmark on shuffled mazes
@@ -122,15 +136,18 @@ cp .env.example .env    # add HAI_API_KEY (platform.hcompany.ai/settings/api-key
 docs/                  ExitPass Gauntlet + Hall of Infamy (static site on GitHub Pages)
   core.js              seeded maze plan + confirmation code
   app.js               the simulated service and its dark-pattern flows
+  mail.html            "Postbox", the fictional demo inbox
   infamy*.js           Hall of Infamy levels (modeled on documented flows)
 exitpass/
   agent.py             inline agent, custom tools, event handling, ExitResult
   prompts.py           consumer-advocate instructions and task
+  discover.py          inbox scan agent (computer use, typed list) + provider directory
   verify.py            independent verification (code check + Holo final-screen read)
   voice.py             ElevenLabs voice: spoken questions, answers by voice
   report.py            HTML evidence report
   server.py            FastAPI web app (live view, decisions, approvals over SSE)
-  web/index.html       the UI
+  web/index.html       single-cancellation UI
+  web/inbox.html       inbox scan + one-click bulk cancellation UI
   gauntlet.py          Python mirror of docs/core.js
   bench.py             reliability benchmark
   scenarios.py         user-control scenarios
