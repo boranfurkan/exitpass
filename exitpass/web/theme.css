@@ -63,7 +63,8 @@ button, input, select, textarea { font: inherit; }
 .xp-header {
   position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 18px;
   padding: 30px 44px 18px; flex-wrap: wrap;
-  background: linear-gradient(var(--bg) 70%, transparent);
+  background: var(--bg);
+  box-shadow: 0 8px 10px -8px var(--bg);
 }
 .xp-left { display: flex; align-items: center; gap: 16px; }
 .xp-logo { font-size: 22px; font-weight: 800; font-stretch: 75%; letter-spacing: 0.02em; text-decoration: none; white-space: nowrap; }
@@ -81,7 +82,7 @@ button, input, select, textarea { font: inherit; }
 .xp-bars i:nth-child(1) { height: 40%; } .xp-bars i:nth-child(2) { height: 90%; animation-delay: 0.15s; } .xp-bars i:nth-child(3) { height: 60%; animation-delay: 0.3s; }
 .xp-navbtn[aria-pressed="false"] .xp-bars i { animation: none; height: 25%; }
 @keyframes xp-bar { 50% { transform: scaleY(0.35); } }
-.xp-main { max-width: 1240px; margin: 0 auto; padding: 0 44px 80px; position: relative; z-index: 3; }
+.xp-main { max-width: 1240px; margin: 0 auto; padding: 14px 44px 80px; position: relative; z-index: 3; }
 
 /* ---------- Type ---------- */
 .xp-kicker { font-size: clamp(16px, 1.6vw, 24px); font-weight: 700; font-stretch: 75%; letter-spacing: 0.04em; color: var(--mist); text-transform: uppercase; margin: 0; }
