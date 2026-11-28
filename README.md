@@ -29,6 +29,18 @@ Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on th
     - [Forkly Meals](https://platform.hcompany.ai/agent-view/9ae6b061-1218-4826-a7ac-085c9ebfc16c): 6 dark patterns, confirmation `XP-IYWN-RYVT`
     - [The Evening Lantern](https://platform.hcompany.ai/agent-view/130b621d-d7d8-46ec-bb4a-d55ffec9d691): 6 dark patterns, confirmation `XP-4DYA-23H6`
 
+## Today and next
+
+| | Status |
+|---|---|
+| **Find subscriptions in real Gmail** (read-only, nothing stored) | ✅ Works today, locally |
+| **Find subscriptions in a demo inbox** with a computer-use agent | ✅ Works today, also on the live link |
+| **One-click cancel, agents in parallel,** with your consent, fee escalation, independent verification and evidence reports | ✅ Works today on demo services (8/8 in 2.4 min) |
+| **Voice** (spoken questions, answers by voice) | ✅ Works today |
+| **Cancel real services in your own signed-in Chrome** (no passwords shared) | 🔜 Next milestone, see the [Roadmap](#roadmap) |
+| **Cancel in the background** with a persistent profile and a vault | 🗓️ Planned |
+| **Provider directory, Outlook, letters for phone-only services, dark-pattern reports** | 🗓️ Planned |
+
 ## Screenshots
 
 | | |
@@ -69,7 +81,7 @@ Email *has* an API, so ExitPass uses it. Computer use is saved for where there i
 
 **Tested on a real inbox:** 160 matching emails read; Holo returned 4 real subscriptions, priced in Turkish lira, and set aside 19 senders as not subscriptions (crypto deposit notices, one-off purchases and so on).
 
-**Cancelling real services** needs you signed in to each one. Real subscriptions show as *FOUND* cards, with a prompt to try one-click cancel on the demo inbox. One-click cancel works today on the demo services. How the full app signs in is described in [Up next](#up-next-cancelling-services-that-need-you-signed-in).
+**Cancelling real services** needs you signed in to each one. Real subscriptions show as *FOUND* cards, with a prompt to try one-click cancel on the demo inbox. One-click cancel works today on the demo services. How the full app signs in is described in the [Roadmap](#roadmap).
 
 Gmail only works when you run ExitPass yourself, on `127.0.0.1:8000`. The public demo link keeps to the demo inbox, so nobody else's email passes through the demo server.
 
@@ -79,31 +91,43 @@ Gmail only works when you run ExitPass yourself, on `127.0.0.1:8000`. The public
 3. Create an **OAuth client** (Web application) with the redirect URI `http://127.0.0.1:8000/auth/google/callback`.
 4. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` and restart the server. Google shows an "unverified app" notice for testing apps; choose Advanced → Continue.
 
-## Up next: cancelling services that need you signed in
+## Roadmap
 
-Real cancellations sit behind a sign-in page, sometimes with a one-time code. The demo services don't need one. The full app handles sign-in through three paths, each built on features H's Agents API already provides (see [Cloud browser](https://hub.hcompany.ai/agents-api/browser/configuration) and [Your desktop](https://hub.hcompany.ai/agents-api/your-desktop)):
+Real cancellations sit behind a sign-in page, sometimes with a one-time code. Discovery already works on a real inbox. What's left is cancelling real services that need you signed in, and every milestone below builds on features [H's Agents API](https://hub.hcompany.ai/agents-api) already provides.
 
-| Path | How it signs in | Best for | H features |
-|---|---|---|---|
-| **1. In your own Chrome** (default) | The agent runs on your computer, in the Chrome you already use, where you're already signed in. No credentials or cookies leave your device. | Everyday use: "cancel these 8" while you watch | A `web` environment with `host: "user_device"` (`hai-agents` ≥ 1.6; Chrome 144+ with "Allow remote debugging" turned on once in `chrome://inspect`) |
-| **2. In the background** | A cloud browser with your own **persistent browser profile**: you sign in to each service once (for example through Agent View), and later sessions start signed in. If a login has expired, a **vault** (H-hosted or 1Password) fills the username, password and TOTP code into the form *without the agent ever seeing them*. | Cancelling with your laptop closed, many at once | `use_default_browser_profile` / `browser_profile_id` + `persist_browser_profile`; `vault_id` with `fill_secret_at` |
-| **3. Hand-off** (fallback) | When the agent meets a login or a code it can't satisfy, it pauses and shows a **"Sign in needed"** card. You sign in live in Agent View, or give it a code, and it carries on. | SMS codes, unusual logins, first-time setup | The `ask_user` custom tool, session pause/resume, Agent View |
+### Next: ExitPass in your own Chrome
 
-**One-time codes:**
-- **TOTP (authenticator) codes:** come from the vault.
-- **Codes and magic links sent by email:** come from the read-only Gmail connection ExitPass already has, through a custom tool such as `get_sign_in_code(service)`. It reads only the newest code email from that service and needs your consent for each run.
-- **SMS codes:** go through `ask_user`.
+You pick subscriptions in ExitPass as today. The agents then work **in the Chrome you already use, where you're already signed in**, so no password, cookie or session leaves your machine, and 2FA rarely comes up.
 
-**What stays the same:**
-- The agent never types a password it can see.
-- CAPTCHAs and bot checks are handed to you, never bypassed.
-- Every irreversible step still needs your approval, and fees still come back to you.
-- Each run still ends in independent verification and an evidence report.
+**How it works** (H's [Your Chrome](https://hub.hcompany.ai/agents-api/your-desktop#your-chrome)):
+- **Same agent, different browser:** the cancellation agent stays the same, and only its browser environment changes from H's cloud browser to your Chrome. In the Python SDK (version 1.6 and later), a `web` environment with `host: "user_device"` runs in your own Chrome. The agent loop can also run on your machine with [`Client.local()`](https://hub.hcompany.ai/agents-api/local-runtime), so only model calls go to H.
+  ```jsonc
+  // today: H's cloud browser
+  {"id": "browser", "kind": "web", "start_url": "<provider account page>"}
+  // next: your own signed-in Chrome (planned)
+  {"id": "browser", "kind": "web", "host": "user_device", "start_url": "<provider account page>"}
+  ```
+- **One-time setup:** Chrome 144 or later, with "Allow remote debugging" ticked once in `chrome://inspect/#remote-debugging`. The agent then works in its own windows behind yours and never reads or touches your open tabs.
+- **Scoped to one site:** each run is limited to that provider's website with H's [domain rules](https://hub.hcompany.ai/agents-api/your-desktop#domain-rules) (`allowed_domains`), so a cancellation agent can't wander into your other accounts.
+- **Same safeguards as today:** offers are declined only with your consent, fees always come back to you, irreversible steps need your approval, and every run ends in independent verification and an evidence report.
+- **Packaging:** a small desktop app (or the local server) that runs the same queue on your machine.
 
-**Also on the roadmap:**
-- **A provider directory** of account and cancellation pages for real services, which an `h/deep-search-pro` agent can research and keep fresh.
-- **Phone-only cancellations,** where ExitPass reports "blocked" and drafts a written cancellation letter or email instead.
-- **An Outlook connection,** alongside Gmail.
+### Then: cancelling in the background
+
+For "cancel these while my laptop is closed":
+- **A persistent cloud browser profile:** you sign in to each service once (for example through Agent View), and later sessions start signed in (`use_default_browser_profile`, or `browser_profile_id` with `persist_browser_profile`).
+- **A vault** (H-hosted or 1Password): if a login has expired, the vault types the username, password and TOTP code into the form with `fill_secret_at`, and **the agent never sees them**. Secrets never leave H's infrastructure.
+- **Email codes and magic links:** a `get_sign_in_code(service)` custom tool reads only the newest code email from that service through the read-only Gmail connection, with your consent for each run.
+
+### Always: hand-off when the agent can't continue
+
+When the agent meets a login, SMS code or CAPTCHA it can't handle, it pauses with a **"Sign in needed"** card. You sign in live in Agent View or type the code, and it carries on (`ask_user` plus session pause and resume). CAPTCHAs and bot checks are always handed to you, never bypassed.
+
+### Later
+- **Provider directory:** account and cancellation pages for real services, researched and kept fresh by an `h/deep-search-pro` agent.
+- **Outlook,** alongside Gmail, and other inboxes.
+- **Phone-only cancellations:** ExitPass reports "blocked" and drafts a cancellation letter or email for you to send.
+- **Dark-pattern reports per company,** built from the evidence reports, for consumer groups and regulators.
 
 ## Why computer use
 

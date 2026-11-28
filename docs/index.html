@@ -23,6 +23,11 @@
     .patterns li { background: var(--card); color: var(--ink-soft); border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: var(--hard-sm); padding: 12px 14px; font-size: 15px; }
     .patterns code { font: 600 12.5px var(--mono); background: var(--ink-soft); color: var(--lime); padding: 2px 7px; border-radius: 6px; }
     footer { color: var(--mist); font-size: 14px; margin-top: 44px; }
+    .where { margin-top: 48px; }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 8px 0 20px; }
+    .step-card { color: var(--ink-soft); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: var(--hard-lg); padding: 16px 18px; }
+    .step-card b { font-size: 22px; font-weight: 800; font-stretch: 75%; text-transform: uppercase; letter-spacing: .02em; }
+    .step-card p { margin: 6px 0 0; font-size: 15px; }
   </style>
 </head>
 <body>
@@ -51,6 +56,15 @@
     <li><code>channel_switch</code> "please call us to cancel"</li>
     <li><code>hidden_fee</code> a cancellation fee you only see while leaving (Hall of Infamy)</li>
   </ul>
+  <section class="where">
+    <h2>Where ExitPass is going</h2>
+    <div class="steps">
+      <div class="step-card" style="background:var(--lime)"><b>Today</b><p>Find every subscription in your Gmail (read-only) and cancel the ones you pick in one click, with parallel agents, your consent, fee escalation and independent verification.</p></div>
+      <div class="step-card" style="background:var(--butter)"><b>Next</b><p>Cancel real services in <em>your own signed-in Chrome</em>, so no password ever leaves your machine.</p></div>
+      <div class="step-card" style="background:var(--lavender)"><b>Then</b><p>Background cancelling with a persistent profile and a vault that types credentials the agent never sees.</p></div>
+    </div>
+    <p><a class="xp-pill dark" href="https://github.com/boranfurkan/exitpass#roadmap" target="_blank" rel="noopener">Read the roadmap →</a></p>
+  </section>
   <footer>Part of <b>ExitPass</b>, a computer-use agent that cancels subscriptions for you, built on H Company's Agents API. All services here are fictional: no real companies, accounts or payments.</footer>
 </main>
 <script src="core.js"></script>
