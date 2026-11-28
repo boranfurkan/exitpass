@@ -11,7 +11,7 @@ ExitPass is a computer-use agent that cancels subscriptions for you. Tell it wha
 
 Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on the [H Agents API](https://hub.hcompany.ai/agents-api).
 
-- 🚀 **Live demo** (hackathon day; runs on the ExitPass Gauntlet): https://gloves-capable-route-reaching.trycloudflare.com
+- 🚀 **Live demo** (hackathon day): https://gloves-capable-route-reaching.trycloudflare.com/inbox (scan the inbox, then cancel in one click) · [single cancellation](https://gloves-capable-route-reaching.trycloudflare.com)
 - 🎲 **Try the Gauntlet yourself:** https://boranfurkan.github.io/exitpass/ (every shuffle builds a new cancellation maze)
 - 🎥 **Demo video:** _link coming_
 - ▶️ **Public replays** (H Agent View, no login needed):
