@@ -238,8 +238,8 @@ function showResults(e) {
   $("cancelAll").style.display = cancellable ? "" : "none";
   $("foundNote").style.display = subs.length > cancellable ? "" : "none";
   $("foundNote").querySelector("p").textContent = cancellable
-    ? "Services marked FOUND need your own signed-in browser to cancel. That's the next step: the ExitPass desktop agent, running on your computer where you're already logged in."
-    : "These are real, so cancelling them needs your own signed-in browser. That's the next step: the ExitPass desktop agent, running on your computer where you're already logged in. Meanwhile, watch one-click cancel work on the demo inbox.";
+    ? "Services marked FOUND need you signed in to cancel. Up next: ExitPass agents working in your own Chrome, where you're already logged in, so no passwords are shared."
+    : "These are real, so cancelling them needs you signed in. Up next: ExitPass agents working in your own Chrome, where you're already logged in, so no passwords are shared. Meanwhile, watch one-click cancel work on the demo inbox.";
   $("excl").innerHTML = (e.excluded || []).map((x) => `<li>${esc(x)}</li>`).join("");
   $("exclSummary").textContent = `Not counted: ${(e.excluded || []).length} senders that aren't active subscriptions`;
   $("subs").querySelectorAll("input").forEach((cb) => cb.onchange = () => { cb.closest(".sub").classList.toggle("on", cb.checked); updateCount(); });

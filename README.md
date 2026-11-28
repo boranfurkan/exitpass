@@ -69,7 +69,7 @@ Email *has* an API, so ExitPass uses it. Computer use is saved for where there i
 
 **Tested on a real inbox:** 160 matching emails read; Holo returned 4 real subscriptions, priced in Turkish lira, and set aside 19 senders as not subscriptions (crypto deposit notices, one-off purchases and so on).
 
-**Cancelling real services** needs you signed in to each one. Real subscriptions show as *FOUND* cards, with a prompt to try one-click cancel on the demo inbox. The next step is the ExitPass desktop agent: H's local runtime running on your own computer, where you're already signed in, so no passwords are ever shared. One-click cancel works today on the demo services.
+**Cancelling real services** needs you signed in to each one. Real subscriptions show as *FOUND* cards, with a prompt to try one-click cancel on the demo inbox. One-click cancel works today on the demo services. How the full app signs in is described in [Up next](#up-next-cancelling-services-that-need-you-signed-in).
 
 Gmail only works when you run ExitPass yourself, on `127.0.0.1:8000`. The public demo link keeps to the demo inbox, so nobody else's email passes through the demo server.
 
@@ -78,6 +78,32 @@ Gmail only works when you run ExitPass yourself, on `127.0.0.1:8000`. The public
 2. Set up the **OAuth consent screen**: External, Testing; add yourself as a test user and add the `.../auth/gmail.readonly` scope.
 3. Create an **OAuth client** (Web application) with the redirect URI `http://127.0.0.1:8000/auth/google/callback`.
 4. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` and restart the server. Google shows an "unverified app" notice for testing apps; choose Advanced → Continue.
+
+## Up next: cancelling services that need you signed in
+
+Real cancellations sit behind a sign-in page, sometimes with a one-time code. The demo services don't need one. The full app handles sign-in through three paths, each built on features H's Agents API already provides (see [Cloud browser](https://hub.hcompany.ai/agents-api/browser/configuration) and [Your desktop](https://hub.hcompany.ai/agents-api/your-desktop)):
+
+| Path | How it signs in | Best for | H features |
+|---|---|---|---|
+| **1. In your own Chrome** (default) | The agent runs on your computer, in the Chrome you already use, where you're already signed in. No credentials or cookies leave your device. | Everyday use: "cancel these 8" while you watch | A `web` environment with `host: "user_device"` (`hai-agents` ≥ 1.6; Chrome 144+ with "Allow remote debugging" turned on once in `chrome://inspect`) |
+| **2. In the background** | A cloud browser with your own **persistent browser profile**: you sign in to each service once (for example through Agent View), and later sessions start signed in. If a login has expired, a **vault** (H-hosted or 1Password) fills the username, password and TOTP code into the form *without the agent ever seeing them*. | Cancelling with your laptop closed, many at once | `use_default_browser_profile` / `browser_profile_id` + `persist_browser_profile`; `vault_id` with `fill_secret_at` |
+| **3. Hand-off** (fallback) | When the agent meets a login or a code it can't satisfy, it pauses and shows a **"Sign in needed"** card. You sign in live in Agent View, or give it a code, and it carries on. | SMS codes, unusual logins, first-time setup | The `ask_user` custom tool, session pause/resume, Agent View |
+
+**One-time codes:**
+- **TOTP (authenticator) codes:** come from the vault.
+- **Codes and magic links sent by email:** come from the read-only Gmail connection ExitPass already has, through a custom tool such as `get_sign_in_code(service)`. It reads only the newest code email from that service and needs your consent for each run.
+- **SMS codes:** go through `ask_user`.
+
+**What stays the same:**
+- The agent never types a password it can see.
+- CAPTCHAs and bot checks are handed to you, never bypassed.
+- Every irreversible step still needs your approval, and fees still come back to you.
+- Each run still ends in independent verification and an evidence report.
+
+**Also on the roadmap:**
+- **A provider directory** of account and cancellation pages for real services, which an `h/deep-search-pro` agent can research and keep fresh.
+- **Phone-only cancellations,** where ExitPass reports "blocked" and drafts a written cancellation letter or email instead.
+- **An Outlook connection,** alongside Gmail.
 
 ## Why computer use
 
