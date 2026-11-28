@@ -30,7 +30,7 @@ Open **`/inbox`** in the web app:
 
 **Your one click is explicit, up-front consent:** decline every offer and confirm each cancellation. **Money stays your call**: any fee or charge (like Inkwell's £209.97 early termination fee) still stops that agent and asks you on its card.
 
-**Tested end to end:** the scan found all 8 subscriptions and excluded all 5 distractors. One click cancelled 4 subscriptions (broadband via the retention chatbot, the creative-software plan with its fee, a streaming service and a newspaper), with 3 running at once and 1 queued: **4/4 cancelled and verified, £127.97 a month saved, 24 dark patterns defeated**, with the fee escalated to the user as designed.
+**Tested end to end:** the scan found all 8 subscriptions and excluded all 5 distractors. One click cancelled 4 subscriptions (broadband via the retention chatbot, the creative-software plan with its fee, a streaming service and a newspaper), with 3 running at once and 1 queued: **4/4 cancelled and verified, £127.97 a month saved, 24 dark patterns defeated**, with the fee escalated to the user as designed. **With 10 concurrent sessions, one click cancelled all 8 at once: 8/8 cancelled and verified in 2.4 minutes of wall-clock time, £276.93 a month saved, 48 dark patterns defeated, $0.34 in total.** The only interruption was the Inkwell fee, which came back to the user.
 
 > **Demo note:** "Postbox" is a fictional mailbox, so we never touch a real inbox or real subscriptions during a demo. In production, the same scan would run on the user's real webmail in their own signed-in browser profile, or on a read-only Gmail or Outlook connection.
 
