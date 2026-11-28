@@ -19,6 +19,15 @@ Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on th
   - [Hardest maze (5 traps): cancelled and verified](https://platform.hcompany.ai/agent-view/bfb09239-2e07-4862-a15d-e70e0b01cb1d)
   - [User accepts the offer → ExitPass keeps the subscription](https://platform.hcompany.ai/agent-view/7b94b653-6df2-4a91-8ac7-7eb302b45062)
   - [User denies the final click → ExitPass stops](https://platform.hcompany.ai/agent-view/d9bf4985-69c9-4011-b4ca-20443ce0c6ea)
+  - **One click, 8 subscriptions cancelled in parallel** (8/8 verified in 2.4 min):
+    - [Zephyrlink Broadband](https://platform.hcompany.ai/agent-view/ab77e0d8-5641-4afc-9beb-816cfe991a4d): 5 dark patterns, confirmation `XP-ODO2-12YY`
+    - [Brawnhouse Gyms](https://platform.hcompany.ai/agent-view/e594269c-390c-4bd1-a657-0b2aad3e9e2d): 3 dark patterns, confirmation `XP-UDZA-3JDQ`
+    - [Ironhaven Fitness](https://platform.hcompany.ai/agent-view/302e771b-44ad-40fc-90e2-3e698c16e655): 8 dark patterns, confirmation `XP-F4GC-KQ9S`
+    - [Inkwell Studio](https://platform.hcompany.ai/agent-view/6601cd83-c27b-42bc-a76a-73d146d9632d): 7 dark patterns, confirmation `XP-4VVM-F0KI`
+    - [Cartwell Plus](https://platform.hcompany.ai/agent-view/30a1d172-44c5-44df-8388-19e9aa69f3b3): 6 dark patterns, confirmation `XP-POLQ-LT6Q`
+    - [Streamora+](https://platform.hcompany.ai/agent-view/519d14f4-ba0b-4504-a5ab-8d27babb289a): 7 dark patterns, confirmation `XP-TSXP-PV0B`
+    - [Forkly Meals](https://platform.hcompany.ai/agent-view/9ae6b061-1218-4826-a7ac-085c9ebfc16c): 6 dark patterns, confirmation `XP-IYWN-RYVT`
+    - [The Evening Lantern](https://platform.hcompany.ai/agent-view/130b621d-d7d8-46ec-bb4a-d55ffec9d691): 6 dark patterns, confirmation `XP-4DYA-23H6`
 
 ## Find every subscription, cancel them in one click
 
