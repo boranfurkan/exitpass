@@ -7,6 +7,10 @@
 <link rel="stylesheet" href="/theme.css">
 <style>
   .step { display: none; } .step.on { display: block; }
+  .sub.found { background: var(--card); cursor: default; box-shadow: var(--hard-sm); }
+  .foundtag { flex: none; align-self: flex-start; background: var(--ink-soft); color: var(--lime); border: 2px solid var(--ink); border-radius: 8px; padding: 3px 7px; font: 600 11px var(--mono); letter-spacing: .06em; transform: rotate(-3deg); }
+  .foundnote { max-width: 720px; background: var(--butter); color: var(--ink-soft); border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: var(--hard); padding: 14px 16px; margin: 6px 0 22px; }
+  .foundnote p { margin: 0 0 12px; font-size: 15px; }
   .prov.live { border-color: var(--ink); cursor: pointer; opacity: 1; box-shadow: var(--hard); }
   .prov.live:hover { transform: translateY(-1px); }
   .maillist { align-self: stretch; width: 100%; height: 100%; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
@@ -120,7 +124,8 @@
     <p class="total" id="total"></p>
     <p class="xp-lede" id="totalSub"></p>
     <div class="subs" id="subs"></div>
-    <label class="consent"><input type="checkbox" id="consent" checked>
+    <div class="foundnote" id="foundNote" style="display:none"><p></p><button class="xp-pill dark" id="tryDemo" type="button">Try one-click cancel on the demo inbox →</button></div>
+    <label class="consent" id="consentRow"><input type="checkbox" id="consent" checked>
       <span><b>Decline every offer and confirm each cancellation for me.</b><br><span class="hint">ExitPass will still stop and ask you before paying any fee or charge.</span></span></label>
     <button class="xp-press lime" id="cancelAll">Cancel</button>
     <details class="excluded"><summary id="exclSummary"></summary><ul id="excl"></ul></details>
@@ -176,6 +181,7 @@ async function startScan(source, account) {
   show("s-scan"); pollScan(data.run_id);
 }
 $("connect").onclick = () => startScan("demo");
+$("tryDemo").onclick = () => { $("feed").innerHTML = ""; $("frame").innerHTML = "Opening your inbox…"; $("scanAddr").textContent = "postbox · sam.taylor@example.com"; startScan("demo"); };
 
 async function pollScan(runId) {
   let last = -1, steps = 0;
@@ -200,23 +206,45 @@ async function pollScan(runId) {
   }
 }
 
+const fmtCur = (n, code) => { try { return new Intl.NumberFormat("en-GB", { style: "currency", currency: code }).format(n || 0); } catch (_) { return `${(n || 0).toFixed(2)} ${code}`; } };
+function priceLabel(s) {
+  if (s.price != null && s.currency) return fmtCur(s.price, s.currency);
+  if (s.price_gbp_per_month != null) return money(s.price_gbp_per_month);
+  return esc((s.billing || "—").slice(0, 14));
+}
 function showResults(e) {
   found = e;
   const subs = e.subscriptions || [];
-  const other = subs.filter((s) => s.price_gbp_per_month == null).length;
-  $("total").innerHTML = `<b>${money(e.monthly_total)}</b> <small>a month across ${subs.length} subscriptions${e.source === "gmail" ? " in your Gmail" : ""}</small>`;
-  $("totalSub").textContent = (e.error ? `The scan hit a problem (${e.error}). ` : "") + `That's ${money(e.yearly_total)} a year${other ? `, plus ${other} priced in other currencies` : ""}. Pick what to cancel.`;
-  $("subs").innerHTML = subs.map((s, i) => `
-    <label class="sub on"><input type="checkbox" data-i="${i}" ${s.url ? "checked" : "disabled"}>
+  const totals = e.totals || [];
+  const main = totals[0] || { currency: "GBP", monthly: e.monthly_total || 0 };
+  const rest = totals.slice(1).map((t) => fmtCur(t.monthly, t.currency));
+  const unpriced = subs.filter((s) => s.price == null && s.price_gbp_per_month == null).length;
+  $("total").innerHTML = `<b>${fmtCur(main.monthly, main.currency)}</b> <small>a month across ${subs.length} subscriptions${e.source === "gmail" ? " in your Gmail" : ""}</small>`;
+  $("totalSub").textContent = (e.error ? `The scan hit a problem (${e.error}). ` : "")
+    + `That's ${fmtCur(main.monthly * 12, main.currency)} a year`
+    + (rest.length ? `, plus ${rest.join(" and ")} a month in other currencies` : "")
+    + (unpriced ? ` (${unpriced} without a price in the email)` : "") + ".";
+  $("subs").innerHTML = subs.map((s, i) => s.url ? `
+    <label class="sub on"><input type="checkbox" data-i="${i}" checked>
       <span><b>${esc(s.service_name)}</b><span class="hint">${esc(s.plan || "")}${s.billing ? " · " + esc(s.billing) : ""}</span><br>
-      <span class="hint">${s.next_payment ? "Next payment " + esc(s.next_payment) + " · " : ""}Found in “${esc(s.evidence || "")}”</span>
-      ${s.url ? "" : '<br><span class="hint"><b>Found.</b> Cancelling it needs your signed-in browser: coming with the ExitPass desktop agent.</span>'}</span>
-      <span class="price">${s.price_gbp_per_month != null ? money(s.price_gbp_per_month) : esc((s.billing || "—").slice(0, 14))}</span></label>`).join("");
+      <span class="hint">${s.next_payment ? "Next payment " + esc(s.next_payment) + " · " : ""}Found in “${esc(s.evidence || "")}”</span></span>
+      <span class="price">${priceLabel(s)}</span></label>` : `
+    <div class="sub found"><span class="foundtag">FOUND</span>
+      <span><b>${esc(s.service_name)}</b><span class="hint">${esc(s.plan || "")}${s.billing ? " · " + esc(s.billing) : ""}</span><br>
+      <span class="hint">${s.next_payment ? "Next payment " + esc(s.next_payment) + " · " : ""}Found in “${esc(s.evidence || "")}”</span></span>
+      <span class="price">${priceLabel(s)}</span></div>`).join("");
+  const cancellable = subs.filter((s) => s.url).length;
+  $("consentRow").style.display = cancellable ? "" : "none";
+  $("cancelAll").style.display = cancellable ? "" : "none";
+  $("foundNote").style.display = subs.length > cancellable ? "" : "none";
+  $("foundNote").querySelector("p").textContent = cancellable
+    ? "Services marked FOUND need your own signed-in browser to cancel. That's the next step: the ExitPass desktop agent, running on your computer where you're already logged in."
+    : "These are real, so cancelling them needs your own signed-in browser. That's the next step: the ExitPass desktop agent, running on your computer where you're already logged in. Meanwhile, watch one-click cancel work on the demo inbox.";
   $("excl").innerHTML = (e.excluded || []).map((x) => `<li>${esc(x)}</li>`).join("");
   $("exclSummary").textContent = `Not counted: ${(e.excluded || []).length} senders that aren't active subscriptions`;
   $("subs").querySelectorAll("input").forEach((cb) => cb.onchange = () => { cb.closest(".sub").classList.toggle("on", cb.checked); updateCount(); });
   updateCount(); show("s-results");
-  speak(`I found ${subs.length} subscriptions costing ${e.monthly_total.toFixed(2)} pounds a month. Pick the ones to cancel.`);
+  speak(`I found ${subs.length} subscriptions costing ${fmtCur(main.monthly, main.currency)} a month.`);
 }
 function selected() { return [...$("subs").querySelectorAll("input:checked")].map((cb) => found.subscriptions[+cb.dataset.i]); }
 function updateCount() {

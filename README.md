@@ -33,8 +33,8 @@ Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on th
 
 | | |
 |---|---|
-| ![Home](assets/home.jpg) | ![Inbox scan results: £276.93 a month across 8 subscriptions](assets/inbox-results.jpg) |
-| **Single cancellation** (developer page at `/single`) | **Inbox scan:** everything you pay for, in one list |
+| ![Connect your inbox: Gmail (read-only) or the demo inbox](assets/start.jpg) | ![Inbox scan results: £276.93 a month across 8 subscriptions](assets/inbox-results.jpg) |
+| **Connect your inbox:** real Gmail (read-only) or the demo inbox | **Inbox scan:** everything you pay for, in one list |
 | ![Fee escalated to the user](assets/dashboard-fee.jpg) | ![All cancelled and verified](assets/dashboard-verified.jpg) |
 | **One click, parallel agents:** a surprise £209.97 fee still comes back to you | **3/3 cancelled and verified**, with confirmation codes and evidence |
 | ![Evidence report](assets/evidence-report.jpg) | ![Hall of Infamy](assets/hall-of-infamy.jpg) |
@@ -64,10 +64,12 @@ Email *has* an API, so ExitPass uses it. Computer use is saved for where there i
 
 1. **Sign in with Google** (OAuth) with the read-only scope `gmail.readonly`. ExitPass never sees your password. The access token lives only in the server's memory for the session, with no refresh token, and "disconnect" revokes it.
 2. **Search for subscription-like emails** from the last ~13 months (receipts, renewals, invoices, trials, memberships, "has been cancelled") and read only their sender, subject, date and preview.
-3. **Holo (Models API) picks out the active subscriptions** and returns the same typed `InboxScan` as the demo. It excludes one-off orders, newsletters, account notices and anything whose latest email says it was cancelled. Prices in other currencies are kept as written, never guessed into pounds.
+3. **Holo (Models API) picks out the active subscriptions** and returns the same typed `InboxScan` as the demo. It excludes one-off orders, newsletters, account notices and anything whose latest email says it was cancelled. Every price keeps its own currency, local formats included ("1.106,13 TL" is 1106.13 TRY), and totals are shown per currency, never converted by guesswork.
 4. **Nothing is stored:** no emails, tokens or results are written to disk.
 
-**Cancelling real services** needs you signed in to each one. Real subscriptions show as *found*. The next step is the ExitPass desktop agent: H's local runtime running on your own computer, where you're already signed in, so no passwords are ever shared. One-click cancel works today on the demo services.
+**Tested on a real inbox:** 160 matching emails read; Holo returned 4 real subscriptions, priced in Turkish lira, and set aside 19 senders as not subscriptions (crypto deposit notices, one-off purchases and so on).
+
+**Cancelling real services** needs you signed in to each one. Real subscriptions show as *FOUND* cards, with a prompt to try one-click cancel on the demo inbox. The next step is the ExitPass desktop agent: H's local runtime running on your own computer, where you're already signed in, so no passwords are ever shared. One-click cancel works today on the demo services.
 
 Gmail only works when you run ExitPass yourself, on `127.0.0.1:8000`. The public demo link keeps to the demo inbox, so nobody else's email passes through the demo server.
 

@@ -39,6 +39,8 @@ class FoundSubscription(BaseModel):
     service_name: str = Field(description="The service as the sender names it, e.g. 'Streamora+'.")
     plan: str = Field("", description="Plan name as shown.")
     price_gbp_per_month: Optional[float] = Field(None, description="Monthly price in GBP as shown.")
+    price: Optional[float] = Field(None, description="Monthly price as a number, in the currency shown.")
+    currency: Optional[str] = Field(None, description="ISO 4217 code of that price, e.g. GBP, USD, EUR, TRY.")
     billing: str = Field("", description="e.g. 'monthly', 'annual plan, paid monthly', 'free trial, then monthly'.")
     next_payment: Optional[str] = Field(None, description="Next payment or renewal date as shown.")
     evidence: str = Field("", description="Subject of the email this was found in.")
@@ -136,5 +138,16 @@ def enrich(scan: dict, base: str) -> dict:
         item["url"] = resolve(item.get("service_name", ""), base)
         subs.append(item)
     monthly = round(sum(s.get("price_gbp_per_month") or 0 for s in subs), 2)
+    totals: dict[str, dict] = {}
+    for item in subs:  # per-currency monthly totals, for inboxes that aren't in pounds
+        amount = item.get("price") if item.get("price") is not None else item.get("price_gbp_per_month")
+        code = (item.get("currency") or ("GBP" if item.get("price_gbp_per_month") is not None else "")).upper()
+        if amount is None or not code:
+            continue
+        bucket = totals.setdefault(code, {"currency": code, "monthly": 0.0, "count": 0})
+        bucket["monthly"] = round(bucket["monthly"] + float(amount), 2)
+        bucket["count"] += 1
+    ranked = sorted(totals.values(), key=lambda t: (t["currency"] != "GBP", -t["count"], -t["monthly"]))
     return {"subscriptions": subs, "excluded": (scan or {}).get("excluded", []), "monthly_total": monthly,
-            "yearly_total": round(monthly * 12, 2), "summary": _short(f"{len(subs)} subscriptions, £{monthly:.2f}/month", 80)}
+            "yearly_total": round(monthly * 12, 2), "totals": ranked,
+            "summary": _short(f"{len(subs)} subscriptions, £{monthly:.2f}/month", 80)}

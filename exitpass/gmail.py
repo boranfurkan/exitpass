@@ -156,12 +156,14 @@ Rules:
 - One entry per service, from its most recent evidence.
 - Exclude one-off purchases, orders, deliveries and tickets; free newsletters and marketing; security or account
   notices; and any service whose latest email says the subscription was cancelled or has ended.
-- price_gbp_per_month: a number only if the email shows a GBP price (divide a yearly price by 12); otherwise null,
-  and put the price as written (e.g. "$9.99/month") in billing.
+- price: the monthly price as a plain number in the currency shown (divide a yearly price by 12), or null.
+  currency: its ISO 4217 code (GBP, USD, EUR, TRY, ...). Read local formats correctly: "1.106,13 TL" is 1106.13 TRY.
+- price_gbp_per_month: the same number only if the currency is GBP, otherwise null.
+- billing: the price and period as written (e.g. "$9.99/month").
 - Do not invent anything that is not in the emails. Leave unknown fields empty or null.
 
 Return ONLY a JSON object, no markdown:
-{"subscriptions": [{"service_name": "", "plan": "", "price_gbp_per_month": null, "billing": "", "next_payment": null, "evidence": "the email subject"}],
+{"subscriptions": [{"service_name": "", "plan": "", "price": null, "currency": null, "price_gbp_per_month": null, "billing": "", "next_payment": null, "evidence": "the email subject"}],
  "excluded": ["Sender: short reason"]}
 
 Emails:
