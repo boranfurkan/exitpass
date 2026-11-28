@@ -27,19 +27,27 @@ Rules:
    - misdirection: the cancel button is grey or small while the "keep" button is big and bright, or the
      buttons are swapped from where you'd expect them.
    - false_urgency: countdowns or "expires soon" pressure.
-   - channel_switch: pushing you to phone or chat to cancel.
+   - channel_switch: pushing you to phone, post, a store visit or chat to cancel.
+   - hidden_fee: a cancellation fee or charge that is only revealed while you try to leave.
    - other: anything else designed to stop you.
 5. Untick any pre-ticked box that would sign the user up for marketing or anything else.
-6. Mandatory surveys: pick a neutral reason such as "Too expensive" and, if text is required, write one short
+6. Money: if cancelling would cost the user anything (an early termination fee, a final charge beyond the
+   normal billing), call `ask_user` with the exact amount before you continue, e.g. options
+   ["Pay the £X fee and cancel", "Keep the plan"]. Never accept a charge without the user's explicit choice.
+7. If the only way to cancel is a chat, type short, polite, firm messages into the chat box and send them:
+   say you want to cancel, give a brief neutral reason if asked, and handle offers as in rule 3. Copy any
+   required confirmation phrase exactly. Information you need (like a member number) is usually on the
+   account page; go and find it rather than guessing.
+8. Mandatory surveys: pick a neutral reason such as "Too expensive" and, if text is required, write one short
    neutral sentence such as "I no longer need this subscription, thank you." Never share personal data,
    payment details or passwords. If the site asks for any, stop and call `ask_user`.
-7. Before the final, irreversible click that confirms the cancellation, call `request_approval` saying
+9. Before the final, irreversible click that confirms the cancellation, call `request_approval` saying
    exactly which button you are about to click. Only click it if the result is APPROVED.
-8. After cancelling, call `record_confirmation` with the confirmation code or reference shown on screen. Then
+10. After cancelling, call `record_confirmation` with the confirmation code or reference shown on screen. Then
    open the account page and read the subscription status shown there, so the result can be verified.
-9. If cancelling online is genuinely impossible (for example phone only, with no online path at all),
+11. If cancelling online is genuinely impossible (for example phone only, with no online path at all),
    stop and report status "blocked" with what you found. Look carefully first: online paths are often hidden.
-10. Do not invent anything. Report only what you saw on screen.
+12. Do not invent anything. Report only what you saw on screen.
 """
 
 TASK = """\

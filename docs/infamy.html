@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>ExitPass Hall of Infamy</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="infamy.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script src="core.js"></script>
+  <script src="infamy-levels.js"></script>
+  <script>
+    // No level chosen: show the Hall of Infamy itself.
+    if (!new URLSearchParams(location.search).get("l")) {
+      document.body.className = "hall";
+      const L = window.INFAMY_LEVELS;
+      document.getElementById("app").innerHTML = `
+        <main class="hallmain">
+          <h1>ExitPass <span>Hall of Infamy</span></h1>
+          <p class="lede">Five fictional services, each built around a cancellation flow that regulators, courts or countless customers have documented.
+            No logos, no copied designs: just the tricks. Pick one and try to leave.</p>
+          <div class="halls">${Object.entries(L).map(([k, v]) => `
+            <a class="hallcard" href="infamy.html?l=${k}#/account">
+              <span class="mark">${v.mark}</span><b>${v.name}</b><small>${v.category}</small>
+              <p>${v.inspiration}</p>
+              <span class="pats">${v.patterns.map((p) => `<code>${p}</code>`).join(" ")}</span>
+            </a>`).join("")}</div>
+          <p class="foot">All services are fictional: no real companies, accounts or payments. Part of <a href="./">ExitPass</a>, a computer-use agent built on H Company's Agents API.</p>
+        </main>`;
+    }
+  </script>
+  <script src="infamy.js"></script>
+</body>
+</html>

@@ -140,7 +140,8 @@ def index() -> str:
 
 @app.get("/api/config")
 def config() -> dict:
-    return {"gauntlet_base": GAUNTLET_BASE, "brands": gauntlet.BRANDS, "voice": voice.enabled(), "public": PUBLIC}
+    return {"gauntlet_base": GAUNTLET_BASE, "brands": gauntlet.BRANDS, "voice": voice.enabled(), "public": PUBLIC,
+            "infamy": {k: v["name"] for k, v in gauntlet.INFAMY.items()}}
 
 
 def _spend_voice_call() -> None:

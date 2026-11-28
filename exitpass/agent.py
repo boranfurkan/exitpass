@@ -28,6 +28,7 @@ PatternType = Literal[
     "misdirection",
     "false_urgency",
     "channel_switch",
+    "hidden_fee",
     "other",
 ]
 
@@ -40,6 +41,7 @@ PATTERN_LABELS = {
     "misdirection": "Misdirection",
     "false_urgency": "False urgency",
     "channel_switch": "Channel switch",
+    "hidden_fee": "Hidden fee",
     "other": "Other",
 }
 

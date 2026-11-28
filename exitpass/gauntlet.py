@@ -104,22 +104,46 @@ def confirmation_code(seed: str, brand: str) -> str:
     return f"XP-{_b36(fnv1a(f'{seed}|{brand}|exitpass'))}-{_b36(fnv1a(f'{brand}|{seed}|cancelled'))}"
 
 
+# Hall of Infamy: hand-built levels modeled on documented flows (mirrors docs/infamy-levels.js).
+INFAMY = {
+    "cartwell": {"name": "Cartwell Plus", "patterns": ["confirmshaming", "hidden_cancel_path", "misdirection", "retention_offer"]},
+    "inkwell": {"name": "Inkwell Studio", "patterns": ["forced_action", "hidden_cancel_path", "hidden_fee", "retention_offer"]},
+    "brawnhouse": {"name": "Brawnhouse Gyms", "patterns": ["channel_switch", "forced_action", "hidden_cancel_path", "preselected_option"]},
+    "lantern": {"name": "The Evening Lantern", "patterns": ["channel_switch", "confirmshaming", "false_urgency", "hidden_cancel_path", "misdirection", "retention_offer"]},
+    "zephyrlink": {"name": "Zephyrlink Broadband", "patterns": ["channel_switch", "forced_action", "retention_offer"]},
+}
+
+
 @dataclass(frozen=True)
 class GauntletRef:
     seed: str
     brand: str
+    kind: str = "generated"  # "generated" (shuffled maze) or "infamy" (Hall of Infamy level)
 
     @property
     def brand_name(self) -> str:
-        return BRANDS.get(self.brand, self.brand)
+        return INFAMY[self.brand]["name"] if self.kind == "infamy" else BRANDS.get(self.brand, self.brand)
+
+    @property
+    def expected_patterns(self) -> list[str]:
+        if self.kind == "infamy":
+            return sorted(INFAMY[self.brand]["patterns"])
+        return expected_patterns(plan(self.seed, self.brand))
+
+    @property
+    def confirmation_code(self) -> str:
+        return confirmation_code(self.seed, self.brand)
 
 
 def parse_gauntlet_url(url: str) -> GauntletRef | None:
-    """Return (seed, brand) if `url` points at an ExitPass Gauntlet service page, else None."""
+    """Return the gauntlet level if `url` points at an ExitPass Gauntlet or Hall of Infamy page, else None."""
     parsed = urlparse(url)
+    query = parse_qs(parsed.query)
+    if parsed.path.endswith("infamy.html"):
+        level = query.get("l", [None])[0]
+        return GauntletRef(seed="infamy", brand=level, kind="infamy") if level in INFAMY else None
     if not parsed.path.endswith("service.html"):
         return None
-    query = parse_qs(parsed.query)
     seed, brand = query.get("s", [None])[0], query.get("b", [None])[0]
     if not seed or brand not in BRANDS:
         return None

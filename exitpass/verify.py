@@ -80,7 +80,7 @@ def verify_run(state: RunState, api_key: Optional[str] = None) -> dict:
     reported = ((state.confirmation or {}).get("code") or (state.result or {}).get("confirmation_code") or "").strip()
 
     if ref is not None:
-        expected = gauntlet.confirmation_code(ref.seed, ref.brand)
+        expected = ref.confirmation_code
         ok = reported.upper() == expected
         checks.append({
             "name": "Confirmation code",
@@ -101,7 +101,7 @@ def verify_run(state: RunState, api_key: Optional[str] = None) -> dict:
 
     detection = None
     if ref is not None:
-        expected_set = set(gauntlet.expected_patterns(gauntlet.plan(ref.seed, ref.brand)))
+        expected_set = set(ref.expected_patterns)
         found = {p["pattern"] for p in state.dark_patterns}
         hit = sorted(expected_set & found)
         detection = {

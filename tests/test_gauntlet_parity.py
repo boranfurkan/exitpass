@@ -40,3 +40,25 @@ def test_parse_gauntlet_url():
     assert ref == gauntlet.GauntletRef(seed="4821", brand="forkly")
     assert gauntlet.parse_gauntlet_url("https://example.com/") is None
     assert gauntlet.parse_gauntlet_url("https://x.github.io/exitpass/service.html?b=nope&s=1") is None
+
+
+INFAMY_JS = Path(__file__).resolve().parents[1] / "docs" / "infamy-levels.js"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_infamy_levels_match_js():
+    script = f"""
+const core = require({json.dumps(str(CORE_JS))});
+const levels = require({json.dumps(str(INFAMY_JS))});
+const out = {{}};
+for (const [k, v] of Object.entries(levels)) out[k] = {{name: v.name, patterns: v.patterns.slice().sort(), code: core.confirmationCode("infamy", k)}};
+console.log(JSON.stringify(out));
+"""
+    js = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert set(js) == set(gauntlet.INFAMY)
+    for key, level in js.items():
+        ref = gauntlet.parse_gauntlet_url(f"https://x.github.io/exitpass/infamy.html?l={key}#/account")
+        assert ref is not None and ref.kind == "infamy"
+        assert ref.brand_name == level["name"]
+        assert ref.expected_patterns == level["patterns"]
+        assert ref.confirmation_code == level["code"]

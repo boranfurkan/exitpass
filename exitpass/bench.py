@@ -31,11 +31,11 @@ def one(url: str) -> dict:
         state.verification = {"overall": "unverified", "checks": [], "detection": None, "error": str(exc)}
     save_run(state)
     ref = gauntlet.parse_gauntlet_url(url)
-    plan = gauntlet.plan(ref.seed, ref.brand) if ref else None
+    plan = gauntlet.plan(ref.seed, ref.brand) if ref and ref.kind == "generated" else None
     det = state.verification.get("detection") or {}
     return {
         "url": url,
-        "traps": len(plan.steps) if plan else None,
+        "traps": len(plan.steps) if plan else (ref.brand if ref else None),
         "overall": state.verification.get("overall"),
         "steps": state.steps,
         "cost_usd": round(state.cost_usd or 0, 4),
@@ -53,11 +53,15 @@ def main() -> None:
     parser.add_argument("--parallel", type=int, default=3)
     parser.add_argument("--seed", type=int, default=None, help="seed the shuffle for a reproducible benchmark")
     parser.add_argument("--traps", type=int, choices=[3, 4, 5], default=None, help="only mazes with exactly this many traps")
+    parser.add_argument("--infamy", action="store_true", help="run every Hall of Infamy level instead of shuffled mazes")
     args = parser.parse_args()
     if args.seed is not None:
         random.seed(args.seed)
     urls: list[str] = []
-    while len(urls) < args.runs:
+    if args.infamy:
+        base = random_gauntlet_url().split("service.html")[0]
+        urls = [f"{base}infamy.html?l={key}#/account" for key in gauntlet.INFAMY]
+    while not args.infamy and len(urls) < args.runs:
         url = random_gauntlet_url()
         ref = gauntlet.parse_gauntlet_url(url)
         if args.traps is None or (ref and len(gauntlet.plan(ref.seed, ref.brand).steps) == args.traps):

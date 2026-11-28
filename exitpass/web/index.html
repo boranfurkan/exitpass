@@ -27,6 +27,7 @@
   button.no { background:#fff; color:var(--bad); border-color:#f3c2bd; }
   button:disabled { opacity:.5; cursor:default; }
   .hint { color:var(--muted); font-size:13px; }
+  select { font:inherit; font-weight:650; padding:11px 12px; border:1px solid var(--line); border-radius:12px; background:#fff; max-width:190px; }
   #live { display:none; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap:22px; margin-top:8px; }
   .statusbar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
   .pill { display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-weight:650; }
@@ -88,9 +89,10 @@
           <div class="row">
             <input type="text" id="url" placeholder="https://…">
             <button type="button" id="shuffle" title="Generate a brand-new dark-pattern maze">🎲 Shuffle gauntlet</button>
+            <select id="infamy" title="Levels modeled on documented cancellation flows"><option value="">🏛 Hall of Infamy…</option></select>
             <a class="btn" id="peek" target="_blank" rel="noopener">Open ↗</a>
           </div>
-          <div class="hint" style="margin-top:6px">The ExitPass Gauntlet generates a new cancellation maze, full of real-world dark patterns, on every shuffle.</div>
+          <div class="hint" style="margin-top:6px">🎲 The Gauntlet generates a new dark-pattern maze on every shuffle. 🏛 The <a href="#" id="hallLink" target="_blank" rel="noopener">Hall of Infamy</a> has levels modeled on documented cancellation flows, including a hidden early termination fee and a retention chatbot.</div>
         </div>
         <div><button class="primary" type="submit" id="go">Cancel it for me →</button> <span class="hint" id="startErr"></span></div>
       </form>
@@ -138,6 +140,8 @@ fetch("/api/config").then((r) => r.json()).then((c) => {
   config = c; shuffleUrl();
   if (c.voice) { $("voiceToggle").style.display = "inline-block"; $("reqMic").style.display = "inline-block"; }
   if (c.public) $("url").readOnly = true;
+  for (const [k, name] of Object.entries(c.infamy || {})) $("infamy").insertAdjacentHTML("beforeend", `<option value="${k}">${name}</option>`);
+  $("hallLink").href = `${c.gauntlet_base}infamy.html`;
 });
 
 // ---- Voice (ElevenLabs): ExitPass speaks its questions; you can answer by voice ----
@@ -200,7 +204,8 @@ function addVoiceAnswer(el, promptId) {
     if (data.value == null) speak("Sorry, I didn't catch that. Please try again, or tap a button.");
   });
 }
-$("shuffle").onclick = shuffleUrl;
+$("shuffle").onclick = () => { $("infamy").value = ""; shuffleUrl(); };
+$("infamy").onchange = () => { if ($("infamy").value) { $("url").value = `${config.gauntlet_base}infamy.html?l=${$("infamy").value}#/account`; syncPeek(); } };
 $("url").oninput = syncPeek;
 
 $("startForm").onsubmit = async (e) => {
