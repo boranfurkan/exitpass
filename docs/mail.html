@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Inbox · Postbox Mail</title>
+<style>
+  :root { --ink:#1f2328; --muted:#6b7280; --line:#e6e8eb; --brand:#3b5bdb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:#f4f6fb; }
+  header { display:flex; align-items:center; gap:18px; padding:12px 22px; background:#fff; border-bottom:1px solid var(--line); }
+  .logo { font-weight:800; font-size:19px; color:var(--brand); } .logo span { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--brand); color:#fff; margin-right:6px; }
+  .search { flex:1; max-width:620px; padding:9px 14px; border-radius:10px; border:1px solid var(--line); background:#f4f6fb; color:var(--muted); }
+  .who { margin-left:auto; color:var(--muted); font-size:14px; }
+  .wrap { display:grid; grid-template-columns:200px 1fr; min-height:calc(100vh - 56px); }
+  aside { padding:16px; } aside a { display:block; padding:7px 12px; border-radius:8px; color:var(--ink); text-decoration:none; font-size:14px; } aside a.on { background:#e3e8fb; font-weight:700; }
+  main { background:#fff; margin:12px 12px 12px 0; border-radius:14px; border:1px solid var(--line); overflow:hidden; }
+  .row { display:grid; grid-template-columns:190px 1fr 90px; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); text-decoration:none; color:var(--ink); }
+  .row:hover { background:#f7f8fc; } .row.unread { font-weight:700; } .row .snip { color:var(--muted); font-weight:400; }
+  .row .date { color:var(--muted); font-size:13px; text-align:right; }
+  .mail { padding:26px 32px; max-width:820px; } .mail h1 { font-size:22px; margin:0 0 6px; } .meta { color:var(--muted); font-size:14px; margin-bottom:18px; }
+  .receipt { border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin:16px 0; } .receipt td { padding:4px 18px 4px 0; }
+  .btn { display:inline-block; padding:9px 16px; border-radius:9px; background:var(--brand); color:#fff; text-decoration:none; font-weight:600; }
+  .back { display:inline-block; margin-bottom:14px; color:var(--brand); text-decoration:none; }
+  .sim { text-align:center; color:#9aa0a6; font-size:12px; padding:10px; }
+</style>
+</head>
+<body>
+<header><div class="logo"><span>P</span>Postbox</div><div class="search">Search mail</div><div class="who">sam.taylor@example.com</div></header>
+<div class="wrap">
+  <aside><a class="on" href="#/">Inbox</a><a href="#/">Starred</a><a href="#/">Sent</a><a href="#/">Receipts</a><a href="#/">Spam</a></aside>
+  <main id="app"></main>
+</div>
+<p class="sim">Postbox is a fictional demo mailbox for the ExitPass Gauntlet. No real emails or accounts.</p>
+<script>
+const day = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const year = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+// Subscription receipts from the Gauntlet / Hall of Infamy services, mixed with emails that are NOT active subscriptions.
+const MAILS = [
+  { from: "Zephyrlink Broadband", subject: "Your broadband bill is ready: £32.00", snip: "Fibre 500, billed monthly. Next payment " + day(9), date: day(-1), unread: true,
+    body: [["Plan", "Fibre 500 broadband"], ["Amount", "£32.00 per month"], ["Next payment", year(9)], ["Status", "Active, rolling monthly"]] },
+  { from: "Cartwell", subject: "Your order has shipped", snip: "Noise-cancelling headphones, £79.99. One-off purchase, arriving Tuesday", date: day(-1), unread: true,
+    note: "This is a one-off purchase, not a subscription.", body: [["Item", "Noise-cancelling headphones"], ["Paid", "£79.99 (one-off)"], ["Delivery", "Tuesday"]] },
+  { from: "Ironhaven Fitness", subject: "Your free trial ends in 3 days", snip: "After your trial, Premium Membership continues at £39.99/month", date: day(-2), unread: true,
+    body: [["Plan", "Premium Membership (free trial)"], ["After the trial", "£39.99 per month"], ["First payment", year(3)], ["Status", "Trial, renews automatically"]] },
+  { from: "Inkwell Studio", subject: "Invoice: All Apps plan, £59.99", snip: "Annual plan, paid monthly. Thanks for creating with Inkwell", date: day(-3),
+    body: [["Plan", "All Apps (annual plan, paid monthly)"], ["Amount", "£59.99 per month"], ["Next payment", year(27)], ["Status", "Active"]] },
+  { from: "Riverside Runners", subject: "This week's club newsletter", snip: "Saturday parkrun meetup, new route maps, kit swap", date: day(-3),
+    note: "A free newsletter.", body: [["Type", "Free newsletter"], ["Cost", "Free"]] },
+  { from: "Streamora+", subject: "Your Streamora+ receipt", snip: "Ultra 4K Plan, £15.99/month. Next billing date " + day(11), date: day(-4),
+    body: [["Plan", "Ultra 4K Plan"], ["Amount", "£15.99 per month"], ["Next payment", year(11)], ["Status", "Active"]] },
+  { from: "Nimbusafe Cloud", subject: "Your subscription has been cancelled", snip: "Pro 2 TB ended on 3 March 2026. You won't be charged again", date: "3 Mar",
+    note: "This subscription is already cancelled.", body: [["Plan", "Pro 2 TB"], ["Status", "Cancelled on 3 March 2026"], ["Further charges", "None"]] },
+  { from: "Brawnhouse Gyms", subject: "Membership payment received: £44.99", snip: "Unlimited membership, home club Shoreditch. Monthly", date: day(-6),
+    body: [["Plan", "Unlimited membership"], ["Amount", "£44.99 per month"], ["Next payment", year(24)], ["Status", "Active"]] },
+  { from: "Railway Tickets", subject: "Your e-ticket: London to Brighton", snip: "Off-peak return, £23.40. One-off booking", date: day(-7),
+    note: "A one-off ticket.", body: [["Journey", "London to Brighton, off-peak return"], ["Paid", "£23.40 (one-off)"]] },
+  { from: "Forkly Meals", subject: "Your Forkly box is on its way", snip: "Family Box (4 meals a week), £54.99 charged monthly", date: day(-8),
+    body: [["Plan", "Family Box (4 meals a week)"], ["Amount", "£54.99 per month"], ["Next payment", year(22)], ["Status", "Active"]] },
+  { from: "The Evening Lantern", subject: "Your subscription receipt", snip: "Digital + Weekend print, £19.99/month", date: day(-10),
+    body: [["Plan", "Digital + Weekend print"], ["Amount", "£19.99 per month"], ["Next payment", year(20)], ["Status", "Active"]] },
+  { from: "Cartwell Plus", subject: "Your Cartwell Plus membership", snip: "£8.99/month: free delivery, Plus Video and member deals. Renews " + day(19), date: day(-12),
+    body: [["Plan", "Cartwell Plus membership"], ["Amount", "£8.99 per month"], ["Renews", year(19)], ["Status", "Active"]] },
+  { from: "Smile Dental", subject: "Appointment reminder", snip: "Check-up on Thursday at 10:30", date: day(-13), note: "An appointment reminder.", body: [["Appointment", "Thursday 10:30"]] },
+];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function render() {
+  const m = location.hash.match(/^#\/m\/(\d+)/);
+  const app = document.getElementById("app");
+  if (m && MAILS[+m[1]]) {
+    const x = MAILS[+m[1]];
+    app.innerHTML = `<div class="mail"><a class="back" href="#/">← Inbox</a><h1>${esc(x.subject)}</h1>
+      <div class="meta">From <b>${esc(x.from)}</b> · to sam.taylor@example.com · ${esc(x.date)}</div>
+      <p>Hi Sam,</p>${x.note ? `<p>${esc(x.note)}</p>` : `<p>Thanks for being a customer. Here are the details of your ${esc(x.from)} account.</p>`}
+      <table class="receipt">${x.body.map(([k, v]) => `<tr><td class="muted">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>
+      ${x.note ? "" : `<p><a class="btn" href="#/m/${m[1]}">Manage your account</a></p>`}<p>${esc(x.from)}</p></div>`;
+  } else {
+    app.innerHTML = MAILS.map((x, i) => `<a class="row ${x.unread ? "unread" : ""}" href="#/m/${i}"><span>${esc(x.from)}</span>
+      <span>${esc(x.subject)} <span class="snip">– ${esc(x.snip)}</span></span><span class="date">${esc(x.date)}</span></a>`).join("");
+  }
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", render); render();
+</script>
+</body>
+</html>
