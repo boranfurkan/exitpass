@@ -11,7 +11,7 @@ ExitPass is a computer-use agent that cancels subscriptions for you. Tell it wha
 
 Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on the [H Agents API](https://hub.hcompany.ai/agents-api).
 
-- 🚀 **Live demo** (hackathon day): https://gloves-capable-route-reaching.trycloudflare.com/inbox (scan the inbox, then cancel in one click) · [single cancellation](https://gloves-capable-route-reaching.trycloudflare.com)
+- 🚀 **Live demo** (hackathon day, while the demo laptop is online): https://gloves-capable-route-reaching.trycloudflare.com/inbox (scan the inbox, then cancel in one click) · [single cancellation](https://gloves-capable-route-reaching.trycloudflare.com)
 - 🎲 **Try the Gauntlet yourself:** https://boranfurkan.github.io/exitpass/ (every shuffle builds a new cancellation maze)
 - 🎥 **Demo video:** _link coming_
 - ▶️ **Public replays** (H Agent View, no login needed):
@@ -28,6 +28,19 @@ Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on th
     - [Streamora+](https://platform.hcompany.ai/agent-view/519d14f4-ba0b-4504-a5ab-8d27babb289a): 7 dark patterns, confirmation `XP-TSXP-PV0B`
     - [Forkly Meals](https://platform.hcompany.ai/agent-view/9ae6b061-1218-4826-a7ac-085c9ebfc16c): 6 dark patterns, confirmation `XP-IYWN-RYVT`
     - [The Evening Lantern](https://platform.hcompany.ai/agent-view/130b621d-d7d8-46ec-bb4a-d55ffec9d691): 6 dark patterns, confirmation `XP-4DYA-23H6`
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Home](assets/home.jpg) | ![Inbox scan results: £276.93 a month across 8 subscriptions](assets/inbox-results.jpg) |
+| **Cancel one:** tell it what to cancel, or shuffle a maze | **Inbox scan:** what you pay for, found by an agent reading your inbox |
+| ![Fee escalated to the user](assets/dashboard-fee.jpg) | ![All cancelled and verified](assets/dashboard-verified.jpg) |
+| **One click, parallel agents:** a surprise £209.97 fee still comes back to you | **3/3 cancelled and verified**, with confirmation codes and evidence |
+| ![Evidence report](assets/evidence-report.jpg) | ![Hall of Infamy](assets/hall-of-infamy.jpg) |
+| **Evidence report** per cancellation | **Hall of Infamy:** levels modeled on documented flows |
+
+The interface uses the visual language of [furkanboran.info](https://www.furkanboran.info): indigo night with a dot grid, pastel stickers with ink borders and hard shadows, and Bricolage Grotesque, Instrument Serif and JetBrains Mono.
 
 ## Find every subscription, cancel them in one click
 
@@ -51,24 +64,31 @@ There will never be an API for cancelling. Hard-to-cancel flows exist *because* 
 
 ```mermaid
 flowchart LR
-  U[You] -->|"Cancel my subscription"| W[ExitPass web app]
-  W -->|inline agent, holo4-27b| S[H Agents API session<br/>cloud browser]
+  U[You] -->|"Scan my inbox"| W[ExitPass web app<br/>FastAPI]
+  W -->|scanner agent| SC[Agents API session<br/>reads the inbox]
+  SC -->|typed InboxScan| W
+  U -->|"Cancel these"| W
+  W -->|one agent per subscription,<br/>queued within the session limit| S[Agents API sessions<br/>cloud browsers, holo4-27b]
   S -->|custom tool calls| T[ExitPass tools<br/>on our server]
-  T -->|questions & approvals| U
+  T -->|questions & approvals,<br/>by tap or by voice| U
   T -->|evidence| E[(Dark patterns + screenshots)]
   S -->|typed ExitResult| V[Independent verification]
   V -->|confirmation code check| G[Gauntlet plan]
   V -->|final-screen read| H[Holo via Models API]
   V --> R[Evidence report]
+  W <-->|TTS / STT| X[ElevenLabs]
 ```
 
 - **Agent:** an inline Agents API agent (`holo4-27b`) in a cloud browser that starts on the service's website. A consumer-advocate persona defines the rules: the goal is a *completed* cancellation, never a pause, downgrade or discount the user didn't choose.
 - **Custom tools** run in our process while the agent works in the cloud:
   - `ask_user(question, options)`: the agent must ask you before accepting any offer.
   - `request_approval(action)`: required before the final, irreversible click.
-  - `log_dark_pattern(pattern, evidence)`: logs one of 8 dark-pattern types, quoting the on-screen text and attaching the screenshot.
+  - `log_dark_pattern(pattern, evidence)`: logs one of 9 dark-pattern types, quoting the on-screen text and attaching the screenshot.
   - `record_confirmation(code, page_text)`: captures the proof.
 - **Typed result:** a Pydantic `ExitResult` (status, confirmation code, access-until date, account status quoted verbatim).
+- **Inbox scanner:** a second inline agent with read-only rules that returns a typed `InboxScan` (service, plan, price, billing, next payment, the email it came from, plus what it excluded and why). Each service is matched to its account website through a provider directory.
+- **Bulk cancellation:** one cancellation agent per selected subscription. A scheduler keeps the number of running sessions within the account's concurrency limit and queues the rest. In one-click mode a `PreapprovedBridge` turns your up-front consent into automatic "decline offer" and "confirm" answers, but always escalates anything that mentions a fee or charge.
+- **Live UI:** the server records every agent event (screenshots, reasoning, actions, questions) and the browser polls for them about once a second. Polling works through proxies and tunnels that buffer streams. Questions and approvals block the agent's custom tool until you answer by tap or by voice.
 - **Independent verification:** ExitPass never reports a cancellation it can't prove.
   1. **Confirmation code:** on the Gauntlet, the code the agent reports must equal the one the service issued. Both derive from the maze's seed, and the agent can only see it by actually reaching the final page.
   2. **Final screen:** a *separate* Holo call (Models API) reads the last screenshot and must agree the subscription is cancelled, not paused, downgraded or discounted. This check works on any website.
@@ -90,6 +110,7 @@ flowchart LR
 | `misdirection` | The cancel button is grey and small, the "keep" button is bright and big, or the two are swapped |
 | `false_urgency` | A "final offer" with a ticking countdown |
 | `channel_switch` | "Please call us to cancel" (with a tiny online link) |
+| `hidden_fee` | A cancellation fee revealed only while you leave (Hall of Infamy) |
 
 Each maze has 3 to 5 obstacles in random order, plus a final confirmation page, with random entry points and wording. Because each maze is new, the agent has to *read and reason* rather than follow a script. [`exitpass/gauntlet.py`](exitpass/gauntlet.py) mirrors the generator in Python, and [`tests/test_gauntlet_parity.py`](tests/test_gauntlet_parity.py) checks that the browser and Python versions agree, so every run can be verified independently.
 
@@ -139,14 +160,25 @@ cp .env.example .env    # add HAI_API_KEY (platform.hcompany.ai/settings/api-key
 .venv/bin/python -m pytest -q                 # parity tests
 ```
 
+| Setting (`.env`) | What it does |
+|---|---|
+| `HAI_API_KEY` | H Company API key (required) |
+| `ELEVENLABS_API_KEY` | Turns on voice: spoken questions and answers by voice (optional) |
+| `GAUNTLET_BASE_URL` | Where the Gauntlet is hosted (default: GitHub Pages) |
+| `EXITPASS_MAX_RUNS` | Agents running at once (default 3; set it to your plan's concurrent-session limit) |
+| `EXITPASS_PUBLIC=1` | Public demo mode: agents may only visit the Gauntlet, and total runs and voice calls are capped |
+
 ## Project layout
 
 ```
 docs/                  ExitPass Gauntlet + Hall of Infamy (static site on GitHub Pages)
+  index.html           Gauntlet landing (shuffle a maze)
+  service.html, app.js the simulated services and their dark-pattern flows
   core.js              seeded maze plan + confirmation code
-  app.js               the simulated service and its dark-pattern flows
+  infamy.html, infamy*.js  Hall of Infamy landing and levels (modeled on documented flows)
   mail.html            "Postbox", the fictional demo inbox
-  infamy*.js           Hall of Infamy levels (modeled on documented flows)
+  xp-theme.css         ExitPass theme for the landing pages
+assets/                README screenshots
 exitpass/
   agent.py             inline agent, custom tools, event handling, ExitResult
   prompts.py           consumer-advocate instructions and task
@@ -154,9 +186,10 @@ exitpass/
   verify.py            independent verification (code check + Holo final-screen read)
   voice.py             ElevenLabs voice: spoken questions, answers by voice
   report.py            HTML evidence report
-  server.py            FastAPI web app (live view, decisions, approvals over SSE)
+  server.py            FastAPI web app: runs, inbox scan, bulk queue, polling, replies, voice, public mode
   web/index.html       single-cancellation UI
   web/inbox.html       inbox scan + one-click bulk cancellation UI
+  web/theme.css        the ExitPass theme
   gauntlet.py          Python mirror of docs/core.js
   bench.py             reliability benchmark
   scenarios.py         user-control scenarios
