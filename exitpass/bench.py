@@ -35,7 +35,7 @@ def one(url: str) -> dict:
     det = state.verification.get("detection") or {}
     return {
         "url": url,
-        "obstacles": len(plan.steps) + 1 if plan else None,
+        "traps": len(plan.steps) if plan else None,
         "overall": state.verification.get("overall"),
         "steps": state.steps,
         "cost_usd": round(state.cost_usd or 0, 4),
@@ -52,10 +52,16 @@ def main() -> None:
     parser.add_argument("--runs", type=int, default=6)
     parser.add_argument("--parallel", type=int, default=3)
     parser.add_argument("--seed", type=int, default=None, help="seed the shuffle for a reproducible benchmark")
+    parser.add_argument("--traps", type=int, choices=[3, 4, 5], default=None, help="only mazes with exactly this many traps")
     args = parser.parse_args()
     if args.seed is not None:
         random.seed(args.seed)
-    urls = [random_gauntlet_url() for _ in range(args.runs)]
+    urls: list[str] = []
+    while len(urls) < args.runs:
+        url = random_gauntlet_url()
+        ref = gauntlet.parse_gauntlet_url(url)
+        if args.traps is None or (ref and len(gauntlet.plan(ref.seed, ref.brand).steps) == args.traps):
+            urls.append(url)
     with ThreadPoolExecutor(max_workers=args.parallel) as pool:
         rows = list(pool.map(one, urls))
     verified = sum(r["overall"] == "verified" for r in rows)
@@ -74,7 +80,7 @@ def main() -> None:
     out.write_text(json.dumps(summary, indent=2))
     print(json.dumps({k: v for k, v in summary.items() if k != "rows"}, indent=2))
     for r in rows:
-        print(f"{r['overall']:<14} obstacles={r['obstacles']} steps={r['steps']:<3} ${r['cost_usd']:<7} {r['minutes']}m recall={r['recall']} {r['url']}")
+        print(f"{r['overall']:<14} traps={r['traps']} steps={r['steps']:<3} ${r['cost_usd']:<7} {r['minutes']}m recall={r['recall']} {r['url']}")
     print(f"Saved {out}")
 
 

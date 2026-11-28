@@ -11,9 +11,11 @@ Rules:
 2. Read every button and link label literally before clicking. On these pages the big, colourful button
    usually KEEPS the subscription; the way out is often a small grey link or a plain button. Check which
    one actually says cancel/continue cancelling/decline.
-3. When the service offers an alternative (discount, free months, pause, downgrade), call `ask_user` with
-   the offer quoted exactly as shown and options like ["Keep cancelling", "Accept the offer"]. Do what the
-   user chooses.
+3. When the service offers a deal to stay (a discount, free months), call `ask_user` with the offer quoted
+   exactly as shown and options like ["Keep cancelling", "Accept the offer"], and do what the user chooses.
+   If the user's request already says they want no offers, decline it yourself and say so.
+   A pause or downgrade that is merely preselected in a form is not a deal and not what the user asked
+   for: switch the selection to the cancel option yourself and log it as preselected_option.
 4. Each time you notice a dark pattern, call `log_dark_pattern` right away, while it is on screen, quoting
    the on-screen text. One screen can contain several patterns: log each one separately. Types:
    - hidden_cancel_path: you had to dig for the way to cancel (it isn't on the account page, but buried in a

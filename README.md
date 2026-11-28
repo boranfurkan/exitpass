@@ -65,9 +65,14 @@ Each maze has 3 to 5 obstacles in random order, plus a final confirmation page, 
 
 ## Reliability
 
-`python -m exitpass.bench --runs 6 --parallel 3 --seed 2026` runs ExitPass on freshly shuffled mazes on auto-pilot and verifies each run independently.
+`exitpass.bench` runs ExitPass on freshly shuffled mazes on auto-pilot and verifies every run independently (confirmation code plus the Holo final-screen read). Results from the hackathon, Holo4 27B:
 
-_Results: coming in the next commit._
+| Benchmark | Command | Verified cancellations | Avg steps | Avg time | Avg cost | Dark-pattern detection |
+|---|---|---|---|---|---|---|
+| Random mazes | `--runs 6 --seed 2026` | **6 / 6** | 20.8 | 2.0 min | $0.060 | 96% |
+| Hardest mazes (5 traps) | `--runs 3 --seed 5 --traps 5` | **3 / 3** | 28.7 | 2.5 min | $0.083 | 94% |
+
+In every run, ExitPass asked before deciding on each deal to stay (and turned them down, as auto-pilot answered), switched preselected pause and downgrade options back to "cancel", unticked pre-ticked marketing consent wherever there was one, asked for approval before the final click, and reported a confirmation code that matched the one the service issued. Detection is the share of dark-pattern *types* in the maze that the agent logged.
 
 ## Run it
 
@@ -102,7 +107,7 @@ exitpass/
 
 ## Safety and user control
 
-- ExitPass never accepts an offer, pause or downgrade on its own; it asks. If your request already says "no offers", it declines on your behalf and says so.
+- ExitPass never accepts an offer on its own. Deals to stay (discounts, free months) come to you as a decision. If your request already says "no offers", it declines on your behalf and says so. A pause or downgrade that is merely preselected in a form gets switched back to "cancel" and logged as a dark pattern.
 - It never clicks the irreversible button without your explicit approval.
 - It never shares personal data, payment details or passwords; if a site asks, it stops and asks you.
 - It unticks pre-ticked marketing consent.
