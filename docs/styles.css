@@ -1,0 +1,52 @@
+:root { --brand: #d1495b; --ink: #1f2328; --muted: #8a8f98; --line: #e6e8eb; --bg: #f6f7f9; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+a { color: var(--brand); }
+header.top { display: flex; justify-content: space-between; align-items: center; padding: 14px 32px; background: #fff; border-bottom: 1px solid var(--line); }
+.logo { font-weight: 800; font-size: 20px; text-decoration: none; color: var(--ink); }
+nav a { margin-left: 22px; text-decoration: none; color: var(--ink); font-weight: 500; }
+nav .avatar { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 13px; }
+main { max-width: 1000px; margin: 32px auto; padding: 0 24px; min-height: 60vh; }
+main.narrow { max-width: 640px; }
+h1 { font-size: 30px; margin: 0 0 16px; }
+.hero { background: linear-gradient(135deg, var(--brand), #222); color: #fff; padding: 48px; border-radius: 16px; margin-bottom: 24px; }
+.hero h1 { font-size: 40px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 24px; margin-bottom: 20px; }
+.card.hl { border: 2px solid var(--brand); }
+.card.center { text-align: center; }
+.card.list a { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.price { font-size: 28px; font-weight: 800; margin: 8px 0; }
+.price small { font-size: 14px; color: var(--muted); font-weight: 400; }
+.btn { display: inline-block; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; cursor: pointer; margin: 4px 0; }
+.btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+.btn.big { padding: 14px 26px; font-size: 17px; }
+.btn.danger { background: #c62828; color: #fff; border-color: #c62828; }
+.btn.ghost { background: #f1f2f4; color: #9aa0a6; border-color: #f1f2f4; font-weight: 500; }
+.btn.small { font-size: 13px; padding: 8px 12px; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.badge.on { background: #e6f4ea; color: #1e7e34; }
+.badge.off { background: #fdecea; color: #b3261e; }
+.badge.warn { background: #fff4e5; color: #8a5300; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.tiny { font-size: 13px; color: #a3a8b0; }
+.bottomlink { margin-top: 48px; text-align: center; }
+.offer h1 { font-size: 32px; }
+.opt { display: block; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; cursor: pointer; }
+textarea { width: 100%; font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+.err { color: #b3261e; font-weight: 600; }
+.row { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 18px; }
+.phone { font-size: 34px; font-weight: 800; letter-spacing: 1px; }
+.tick { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: #e6f4ea; color: #1e7e34; display: grid; place-items: center; font-size: 34px; }
+.code { font-size: 20px; }
+details.more { margin-top: 28px; color: var(--muted); }
+details.more summary { cursor: pointer; font-size: 14px; }
+footer { background: #fff; border-top: 1px solid var(--line); padding: 28px 32px 16px; margin-top: 40px; }
+footer .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1000px; margin: 0 auto; }
+footer .cols a { display: block; color: var(--muted); text-decoration: none; font-size: 14px; margin: 4px 0; }
+footer .cols a.tiny { font-size: 12px; color: #b0b5bc; }
+footer .sim { text-align: center; font-size: 12px; color: #a3a8b0; margin-top: 20px; }
+footer .sim a { color: #a3a8b0; }
+@media (max-width: 700px) { .grid2, .grid3, footer .cols { grid-template-columns: 1fr; } header.top { padding: 12px 16px; } nav a { margin-left: 12px; } .hero { padding: 28px; } }

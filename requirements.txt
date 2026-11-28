@@ -1,0 +1,8 @@
+hai-agents[cli]==1.7.1
+pydantic==2.14.4
+python-dotenv==1.2.4
+fastapi
+uvicorn[standard]
+httpx
+openai
+pytest
