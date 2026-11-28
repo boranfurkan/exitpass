@@ -2,7 +2,7 @@
 
 **Companies design cancellation to fail. ExitPass fights back.**
 
-ExitPass is a computer-use agent that cancels subscriptions for you. Tell it what to cancel and it works through the company's own website the way a person would:
+ExitPass reads your inbox, finds every subscription you're paying for, and cancels the ones you pick in one click. For each one, a computer-use agent works through the company's own website the way a person would:
 - It finds the buried cancel link.
 - It turns down retention offers unless *you* want them.
 - It asks you before anything irreversible.
@@ -11,7 +11,7 @@ ExitPass is a computer-use agent that cancels subscriptions for you. Tell it wha
 
 Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on the [H Agents API](https://hub.hcompany.ai/agents-api).
 
-- 🚀 **Live demo** (hackathon day, while the demo laptop is online): https://gloves-capable-route-reaching.trycloudflare.com/inbox (scan the inbox, then cancel in one click) · [single cancellation](https://gloves-capable-route-reaching.trycloudflare.com)
+- 🚀 **Live demo** (hackathon day, while the demo laptop is online): https://formation-stud-following-court.trycloudflare.com (demo inbox; real Gmail works when you run it locally)
 - 🎲 **Try the Gauntlet yourself:** https://boranfurkan.github.io/exitpass/ (every shuffle builds a new cancellation maze)
 - 🎥 **Demo video:** _link coming_
 - ▶️ **Public replays** (H Agent View, no login needed):
@@ -34,7 +34,7 @@ Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on th
 | | |
 |---|---|
 | ![Home](assets/home.jpg) | ![Inbox scan results: £276.93 a month across 8 subscriptions](assets/inbox-results.jpg) |
-| **Cancel one:** tell it what to cancel, or shuffle a maze | **Inbox scan:** what you pay for, found by an agent reading your inbox |
+| **Single cancellation** (developer page at `/single`) | **Inbox scan:** everything you pay for, in one list |
 | ![Fee escalated to the user](assets/dashboard-fee.jpg) | ![All cancelled and verified](assets/dashboard-verified.jpg) |
 | **One click, parallel agents:** a surprise £209.97 fee still comes back to you | **3/3 cancelled and verified**, with confirmation codes and evidence |
 | ![Evidence report](assets/evidence-report.jpg) | ![Hall of Infamy](assets/hall-of-infamy.jpg) |
@@ -44,9 +44,11 @@ The interface uses the visual language of [furkanboran.info](https://www.furkanb
 
 ## Find every subscription, cancel them in one click
 
-Open **`/inbox`** in the web app:
+Open the web app (`http://127.0.0.1:8000`):
 
-1. **Sign in and connect your inbox.** An ExitPass agent reads the mailbox **by computer use**, the way you would. Email has no "list my subscriptions" API either. It's read-only: it never replies, deletes or clicks out.
+1. **Connect your inbox.** Two options:
+   - **Gmail (real, read-only):** sign in with Google; ExitPass searches for receipts, renewals, invoices and trials, and Holo picks out the active subscriptions. See [Real Gmail](#real-gmail-read-only) below.
+   - **The demo inbox ("Postbox"):** an ExitPass agent reads a fictional webmail **by computer use**, the way you would.
 2. **See what you're paying for.** In the demo inbox it finds 8 active subscriptions, *£276.93 a month, £3,323.16 a year*. It correctly leaves out a one-off purchase, a free newsletter, an already-cancelled subscription, a train ticket and an appointment reminder, and shows which email each subscription came from.
 3. **Tick and click "Cancel".** One ExitPass agent per subscription works in parallel, within your plan's concurrent-session limit (the rest wait in a queue). Live mini-views, dark-pattern chips, and a running "£ saved a month" total update as they go.
 
@@ -54,7 +56,26 @@ Open **`/inbox`** in the web app:
 
 **Tested end to end:** the scan found all 8 subscriptions and excluded all 5 distractors. One click cancelled 4 subscriptions (broadband via the retention chatbot, the creative-software plan with its fee, a streaming service and a newspaper), with 3 running at once and 1 queued: **4/4 cancelled and verified, £127.97 a month saved, 24 dark patterns defeated**, with the fee escalated to the user as designed. **With 10 concurrent sessions, one click cancelled all 8 at once: 8/8 cancelled and verified in 2.4 minutes of wall-clock time, £276.93 a month saved, 48 dark patterns defeated, $0.34 in total.** The only interruption was the Inkwell fee, which came back to the user.
 
-> **Demo note:** "Postbox" is a fictional mailbox, so we never touch a real inbox or real subscriptions during a demo. In production, the same scan would run on the user's real webmail in their own signed-in browser profile, or on a read-only Gmail or Outlook connection.
+> **Demo note:** the live demo uses "Postbox", a fictional mailbox, so demos never touch real subscriptions.
+
+## Real Gmail (read-only)
+
+Email *has* an API, so ExitPass uses it. Computer use is saved for where there is no API, which is cancelling.
+
+1. **Sign in with Google** (OAuth) with the read-only scope `gmail.readonly`. ExitPass never sees your password. The access token lives only in the server's memory for the session, with no refresh token, and "disconnect" revokes it.
+2. **Search for subscription-like emails** from the last ~13 months (receipts, renewals, invoices, trials, memberships, "has been cancelled") and read only their sender, subject, date and preview.
+3. **Holo (Models API) picks out the active subscriptions** and returns the same typed `InboxScan` as the demo. It excludes one-off orders, newsletters, account notices and anything whose latest email says it was cancelled. Prices in other currencies are kept as written, never guessed into pounds.
+4. **Nothing is stored:** no emails, tokens or results are written to disk.
+
+**Cancelling real services** needs you signed in to each one. Real subscriptions show as *found*. The next step is the ExitPass desktop agent: H's local runtime running on your own computer, where you're already signed in, so no passwords are ever shared. One-click cancel works today on the demo services.
+
+Gmail only works when you run ExitPass yourself, on `127.0.0.1:8000`. The public demo link keeps to the demo inbox, so nobody else's email passes through the demo server.
+
+**Setup (about 10 minutes, Google Cloud Console):**
+1. Create a project and enable the **Gmail API**.
+2. Set up the **OAuth consent screen**: External, Testing; add yourself as a test user and add the `.../auth/gmail.readonly` scope.
+3. Create an **OAuth client** (Web application) with the redirect URI `http://127.0.0.1:8000/auth/google/callback`.
+4. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` and restart the server. Google shows an "unverified app" notice for testing apps; choose Advanced → Continue.
 
 ## Why computer use
 
@@ -64,8 +85,12 @@ There will never be an API for cancelling. Hard-to-cancel flows exist *because* 
 
 ```mermaid
 flowchart LR
-  U[You] -->|"Scan my inbox"| W[ExitPass web app<br/>FastAPI]
-  W -->|scanner agent| SC[Agents API session<br/>reads the inbox]
+  U[You] -->|"Connect Gmail"| W[ExitPass web app<br/>FastAPI]
+  W -->|read-only OAuth| GM[Gmail API]
+  GM -->|receipts & renewals| HX[Holo via Models API<br/>extracts subscriptions]
+  HX -->|typed InboxScan| W
+  U -->|"or: demo inbox"| W
+  W -->|scanner agent| SC[Agents API session<br/>reads the demo inbox]
   SC -->|typed InboxScan| W
   U -->|"Cancel these"| W
   W -->|one agent per subscription,<br/>queued within the session limit| S[Agents API sessions<br/>cloud browsers, holo4-27b]
@@ -151,7 +176,7 @@ git clone https://github.com/boranfurkan/exitpass && cd exitpass
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # Python 3.10+
 cp .env.example .env    # add HAI_API_KEY (platform.hcompany.ai/settings/api-keys); optional ELEVENLABS_API_KEY for voice
 
-.venv/bin/python -m exitpass.server       # web app → http://127.0.0.1:8000 (inbox flow at /inbox)
+.venv/bin/python -m exitpass.server       # web app → http://127.0.0.1:8000 (single-cancel developer page at /single)
 .venv/bin/python -m exitpass.cli          # terminal: shuffles a gauntlet; you answer questions in the terminal
 .venv/bin/python -m exitpass.cli --auto   # auto-pilot: keeps cancelling, approves
 .venv/bin/python -m exitpass.bench --runs 6   # reliability benchmark on shuffled mazes
@@ -163,6 +188,8 @@ cp .env.example .env    # add HAI_API_KEY (platform.hcompany.ai/settings/api-key
 | Setting (`.env`) | What it does |
 |---|---|
 | `HAI_API_KEY` | H Company API key (required) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Turns on real Gmail (read-only); see [Real Gmail](#real-gmail-read-only) |
+| `GOOGLE_REDIRECT_URI` | Defaults to `http://127.0.0.1:8000/auth/google/callback` |
 | `ELEVENLABS_API_KEY` | Turns on voice: spoken questions and answers by voice (optional) |
 | `GAUNTLET_BASE_URL` | Where the Gauntlet is hosted (default: GitHub Pages) |
 | `EXITPASS_MAX_RUNS` | Agents running at once (default 3; set it to your plan's concurrent-session limit) |
@@ -182,13 +209,14 @@ assets/                README screenshots
 exitpass/
   agent.py             inline agent, custom tools, event handling, ExitResult
   prompts.py           consumer-advocate instructions and task
-  discover.py          inbox scan agent (computer use, typed list) + provider directory
+  discover.py          demo inbox scan agent (computer use, typed list) + provider directory
+  gmail.py             real Gmail: read-only OAuth, search, Holo extraction
   verify.py            independent verification (code check + Holo final-screen read)
   voice.py             ElevenLabs voice: spoken questions, answers by voice
   report.py            HTML evidence report
   server.py            FastAPI web app: runs, inbox scan, bulk queue, polling, replies, voice, public mode
-  web/index.html       single-cancellation UI
-  web/inbox.html       inbox scan + one-click bulk cancellation UI
+  web/inbox.html       the app: connect inbox, results, one-click bulk cancellation (served at /)
+  web/index.html       single-cancellation developer page (served at /single)
   web/theme.css        the ExitPass theme
   gauntlet.py          Python mirror of docs/core.js
   bench.py             reliability benchmark

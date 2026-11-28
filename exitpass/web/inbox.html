@@ -7,6 +7,12 @@
 <link rel="stylesheet" href="/theme.css">
 <style>
   .step { display: none; } .step.on { display: block; }
+  .prov.live { border-color: var(--ink); cursor: pointer; opacity: 1; box-shadow: var(--hard); }
+  .prov.live:hover { transform: translateY(-1px); }
+  .maillist { align-self: stretch; width: 100%; height: 100%; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .mrow { display: grid; grid-template-columns: 170px 1fr; gap: 12px; padding: 8px 14px; border-bottom: 1px solid #e6e8eb; color: #1f2328; font: 13px/1.35 var(--sans); animation: xp-in .35s ease; }
+  .mrow b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mrow span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #4b5563; }
+  @keyframes xp-in { from { opacity: 0; transform: translateY(-6px); } }
   .center { max-width: 720px; margin: 22px auto 0; text-align: center; position: relative; }
   .center .xp-label { justify-content: center; margin-bottom: 22px; }
   .center .xp-tiles { flex-wrap: nowrap; }
@@ -83,31 +89,21 @@
 <body>
 <header class="xp-header">
   <div class="xp-left"><a class="xp-logo" href="/">EXITPASS</a><span class="xp-status"><span class="xp-dot"></span>Agents online</span></div>
-  <nav class="xp-nav"><a href="/">CANCEL ONE</a><a href="/inbox" class="on">INBOX</a></nav>
+  <nav class="xp-nav"><a href="/" class="on">EXITPASS</a><a id="navGauntlet" href="https://boranfurkan.github.io/exitpass/" target="_blank" rel="noopener">GAUNTLET</a><a id="navHall" href="https://boranfurkan.github.io/exitpass/infamy.html" target="_blank" rel="noopener">HALL OF INFAMY</a><a href="https://github.com/boranfurkan/exitpass" target="_blank" rel="noopener">GITHUB</a></nav>
 </header>
 <main class="xp-main">
-  <section class="step on" id="s-signin"><div class="center">
+  <section class="step on" id="s-start"><div class="center">
     <span class="deco xp-sticker" aria-hidden="true" style="left:-22%;top:46%;transform:rotate(-8deg);background:var(--butter)">8 subscriptions?</span>
     <span class="deco xp-term" aria-hidden="true" style="right:-24%;top:30%;transform:rotate(6deg)">£276.93 / mo → £0</span>
-    <div class="xp-label">FRAME 01 — SIGN IN</div>
+    <div class="xp-label">FRAME 01 — CONNECT YOUR INBOX</div>
     <div class="xp-tiles" aria-label="ExitPass"><span class="xp-tile">E</span><span class="xp-tile">X</span><span class="xp-tile">I</span><span class="xp-tile">T</span><span class="xp-tile gap"></span><span class="xp-tile">P</span><span class="xp-tile">A</span><span class="xp-tile">S</span><span class="xp-tile">S</span></div>
     <h1 class="xp-statement">Find every subscription. Cancel them in <em>one click.</em></h1>
-    <p class="xp-lede">ExitPass reads your inbox, finds what you're paying for, and sends agents to cancel the ones you pick, through each company's own website.</p>
-    <div class="xp-card">
-      <label for="email">Sign in with your email</label>
-      <input type="email" id="email" class="xp-field" value="sam.taylor@example.com">
-      <button class="xp-press lime" id="signin" style="width:100%">Continue with email →</button>
-      <p class="hint" style="margin:14px 0 0">Demo account: no password needed.</p>
-    </div></div></section>
-
-  <section class="step" id="s-connect"><div class="center">
-    <div class="xp-label">FRAME 02 — CONNECT</div>
-    <h1 class="xp-statement">Connect your <em>inbox</em></h1>
-    <p class="xp-lede">An ExitPass agent reads your receipts the way you would, read-only: it never replies, deletes or clicks out.</p>
+    <p class="xp-lede">ExitPass reads your inbox, finds everything you're paying for, and sends computer-use agents to cancel the ones you pick, through each company's own website.</p>
     <div class="xp-card providers">
-      <button class="prov" disabled>Gmail <span class="soon">SOON</span></button>
+      <button class="prov" id="gmailBtn" disabled>Gmail <span class="soon" id="gmailTag">LOCAL ONLY</span></button>
       <button class="prov" disabled>Outlook <span class="soon">SOON</span></button>
-      <button class="xp-press lime" id="connect">Postbox demo inbox · sam.taylor@example.com</button>
+      <button class="xp-press lime" id="connect">Try the demo inbox · sam.taylor@example.com</button>
+      <p class="hint" id="gmailNote" style="margin:4px 0 0">Gmail is read-only: ExitPass reads the sender, subject and preview of receipts and renewals. Nothing is stored.</p>
     </div>
     <p class="dark-hint" id="connectErr"></p></div></section>
 
@@ -115,7 +111,7 @@
     <div class="xp-label">FRAME 03 — READING YOUR INBOX</div>
     <div class="scanhead"><h1 class="xp-statement" style="font-size:clamp(40px,4.6vw,72px)">Reading your <em>inbox…</em></h1><span class="xp-term" id="scanMeter">starting the agent</span></div>
     <div class="scan"><div class="feed" id="feed"></div><div>
-      <div class="xp-browser"><div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="addr">postbox · sam.taylor@example.com</span></div><div class="view" id="frame">Opening your inbox…</div></div>
+      <div class="xp-browser"><div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="addr" id="scanAddr">postbox · sam.taylor@example.com</span></div><div class="view" id="frame">Opening your inbox…</div></div>
       <p style="margin-top:22px"><a id="scanView" class="xp-pill ghost" target="_blank" rel="noopener" style="display:none">Agent View ↗</a></p></div></div>
   </section>
 
@@ -144,7 +140,21 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const money = (n) => "£" + (n || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const show = (id) => { document.querySelectorAll(".step").forEach((s) => s.classList.remove("on")); $(id).classList.add("on"); window.scrollTo(0, 0); };
 let config = { voice: false }, found = null;
-fetch("/api/config").then((r) => r.json()).then((c) => (config = c));
+fetch("/api/config").then((r) => r.json()).then(async (c) => {
+  config = c;
+  $("navGauntlet").href = c.gauntlet_base; $("navHall").href = `${c.gauntlet_base}infamy.html`;
+  const local = ["127.0.0.1", "localhost"].includes(location.hostname);
+  if (!c.gmail) { $("gmailNote").textContent = local ? "Gmail needs Google OAuth credentials in .env (see the README)." : "Gmail works when you run ExitPass on your own machine; this public link uses the demo inbox."; $("gmailTag").textContent = local ? "SET UP" : "LOCAL ONLY"; return; }
+  const st = await fetch("/api/gmail/status").then((r) => r.json()).catch(() => ({}));
+  $("gmailBtn").disabled = false; $("gmailBtn").classList.add("live");
+  $("gmailBtn").innerHTML = st.connected ? `Scan Gmail · ${esc(st.email)} <span class="soon" style="background:var(--lime)">CONNECTED</span>` : 'Connect Gmail <span class="soon" style="background:var(--lime)">READ-ONLY</span>';
+  $("gmailBtn").onclick = () => (st.connected ? startScan("gmail", st.email) : (location.href = "/auth/google/start"));
+  const flag = new URLSearchParams(location.search).get("gmail");
+  history.replaceState(null, "", "/");
+  if (flag === "connected" && st.connected) startScan("gmail", st.email);
+  else if (flag === "denied") $("connectErr").textContent = "Gmail access was not granted. You can try again, or use the demo inbox.";
+  else if (flag === "error") $("connectErr").textContent = "Couldn't connect to Gmail. Check the OAuth settings and try again.";
+});
 
 function speak(text) {
   if (!config.voice || !text) return;
@@ -152,15 +162,20 @@ function speak(text) {
     .then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) new Audio(URL.createObjectURL(b)).play().catch(() => {}); }).catch(() => {});
 }
 
-$("signin").onclick = () => show("s-connect");
-
-$("connect").onclick = async () => {
-  $("connect").disabled = true;
-  const res = await fetch("/api/discover", { method: "POST" });
+let scanSource = "demo";
+async function startScan(source, account) {
+  scanSource = source;
+  $("connect").disabled = true; $("gmailBtn").disabled = true;
+  const res = await fetch("/api/discover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source }) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) { $("connectErr").textContent = data.detail || "Could not start."; $("connect").disabled = false; return; }
+  if (!res.ok) { $("connectErr").textContent = data.detail || "Could not start."; $("connect").disabled = false; $("gmailBtn").disabled = !config.gmail; return; }
+  if (source === "gmail") {
+    $("scanAddr").textContent = `gmail · ${account} · read-only`;
+    $("frame").innerHTML = '<div class="maillist" id="mailList"></div>';
+  }
   show("s-scan"); pollScan(data.run_id);
-};
+}
+$("connect").onclick = () => startScan("demo");
 
 async function pollScan(runId) {
   let last = -1, steps = 0;
@@ -174,10 +189,12 @@ async function pollScan(runId) {
       if (e.kind === "thought") { $("feed").insertAdjacentHTML("beforeend", `<div class="ev thought">💭 ${esc(e.text)}</div>`); $("feed").scrollTop = 1e9; }
       if (e.kind === "action") { $("feed").insertAdjacentHTML("beforeend", `<div class="ev">▸ ${esc(e.summary)}</div>`); $("feed").scrollTop = 1e9; }
       if (e.kind === "metrics") steps = e.steps || steps;
-      if (e.kind === "error") $("feed").insertAdjacentHTML("beforeend", `<div class="ev" style="color:var(--bad)">✗ ${esc(e.message)}</div>`);
+      if (e.kind === "error") $("feed").insertAdjacentHTML("beforeend", `<div class="ev" style="color:var(--coral)">✗ ${esc(e.message)}</div>`);
+      if (e.kind === "progress") { $("feed").insertAdjacentHTML("beforeend", `<div class="ev thought">📬 ${esc(e.text)}</div>`); $("feed").scrollTop = 1e9; }
+      if (e.kind === "mail" && $("mailList")) { $("mailList").insertAdjacentHTML("afterbegin", `<div class="mrow"><b>${esc(e.sender)}</b><span>${esc(e.subject)}</span></div>`); }
       if (e.kind === "discovered") return showResults(e);
     }
-    $("scanMeter").textContent = `step ${steps} · ${Math.round((Date.now() - t0) / 1000)}s`;
+    $("scanMeter").textContent = scanSource === "gmail" ? `gmail api · ${Math.round((Date.now() - t0) / 1000)}s` : `step ${steps} · ${Math.round((Date.now() - t0) / 1000)}s`;
     if (r && r.done) return;
     await new Promise((res) => setTimeout(res, 900));
   }
@@ -186,16 +203,17 @@ async function pollScan(runId) {
 function showResults(e) {
   found = e;
   const subs = e.subscriptions || [];
-  $("total").innerHTML = `<b>${money(e.monthly_total)}</b> <small>a month across ${subs.length} subscriptions</small>`;
-  $("totalSub").textContent = `That's ${money(e.yearly_total)} a year. Pick what to cancel.`;
+  const other = subs.filter((s) => s.price_gbp_per_month == null).length;
+  $("total").innerHTML = `<b>${money(e.monthly_total)}</b> <small>a month across ${subs.length} subscriptions${e.source === "gmail" ? " in your Gmail" : ""}</small>`;
+  $("totalSub").textContent = (e.error ? `The scan hit a problem (${e.error}). ` : "") + `That's ${money(e.yearly_total)} a year${other ? `, plus ${other} priced in other currencies` : ""}. Pick what to cancel.`;
   $("subs").innerHTML = subs.map((s, i) => `
     <label class="sub on"><input type="checkbox" data-i="${i}" ${s.url ? "checked" : "disabled"}>
       <span><b>${esc(s.service_name)}</b><span class="hint">${esc(s.plan || "")}${s.billing ? " · " + esc(s.billing) : ""}</span><br>
       <span class="hint">${s.next_payment ? "Next payment " + esc(s.next_payment) + " · " : ""}Found in “${esc(s.evidence || "")}”</span>
-      ${s.url ? "" : '<br><span class="hint">No website on file for this one</span>'}</span>
-      <span class="price">${s.price_gbp_per_month != null ? money(s.price_gbp_per_month) : "—"}</span></label>`).join("");
+      ${s.url ? "" : '<br><span class="hint"><b>Found.</b> Cancelling it needs your signed-in browser: coming with the ExitPass desktop agent.</span>'}</span>
+      <span class="price">${s.price_gbp_per_month != null ? money(s.price_gbp_per_month) : esc((s.billing || "—").slice(0, 14))}</span></label>`).join("");
   $("excl").innerHTML = (e.excluded || []).map((x) => `<li>${esc(x)}</li>`).join("");
-  $("exclSummary").textContent = `Not counted: ${(e.excluded || []).length} emails that aren't active subscriptions`;
+  $("exclSummary").textContent = `Not counted: ${(e.excluded || []).length} senders that aren't active subscriptions`;
   $("subs").querySelectorAll("input").forEach((cb) => cb.onchange = () => { cb.closest(".sub").classList.toggle("on", cb.checked); updateCount(); });
   updateCount(); show("s-results");
   speak(`I found ${subs.length} subscriptions costing ${e.monthly_total.toFixed(2)} pounds a month. Pick the ones to cancel.`);

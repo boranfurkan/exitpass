@@ -9,6 +9,7 @@ import asyncio
 import json
 import os
 import re
+import secrets
 import threading
 import time
 import uuid
@@ -22,10 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")  # before importing modules that read settings from the environment
 
 from fastapi import FastAPI, HTTPException, Request  # noqa: E402
-from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse  # noqa: E402
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response, StreamingResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
-from . import gauntlet, voice  # noqa: E402
+from . import gauntlet, gmail, voice  # noqa: E402
 from .agent import Bridge, RunState, run_cancellation  # noqa: E402
 from .discover import enrich, run_discovery  # noqa: E402
 from .report import save_run  # noqa: E402
@@ -161,6 +162,38 @@ class DiscoveryRun(Run):
             self.done = True
 
 
+class GmailDiscoveryRun(Run):
+    """Real inbox scan: read-only Gmail API, then Holo picks out the active subscriptions. Nothing is saved."""
+
+    def __init__(self, token: str, email: str) -> None:
+        super().__init__("Scan my Gmail for subscriptions", "gmail")
+        self.token, self.email = token, email
+
+    def _work(self) -> None:
+        bridge = self.bridge
+        try:
+            bridge.emit("progress", text=f"Connected to Gmail as {self.email} (read-only)")
+            bridge.emit("progress", text="Searching for receipts, renewals, invoices and trials from the last year…")
+
+            def progress(kind: str, **data: Any) -> None:
+                if kind == "found":
+                    bridge.emit("progress", text=f"{data['count']} matching emails. Reading sender, subject and preview…")
+                elif kind == "mail":
+                    bridge.emit("mail", **data)
+
+            messages = gmail.fetch_candidates(self.token, progress)
+            bridge.emit("progress", text=f"Holo is reading {len(messages)} emails and picking out your active subscriptions…")
+            scan = gmail.extract(messages)
+            self.state.result = scan
+            bridge.emit("discovered", source="gmail", account=self.email, read=len(messages), **enrich(scan, GAUNTLET_BASE))
+        except Exception as exc:
+            self.state.error = f"{type(exc).__name__}: {exc}"
+            bridge.emit("error", message=f"Gmail scan failed: {self.state.error}")
+            bridge.emit("discovered", source="gmail", account=self.email, error=self.state.error, **enrich({}, GAUNTLET_BASE))
+        finally:
+            self.done = True
+
+
 class Bulk:
     """Cancel several subscriptions at once, keeping within the plan's concurrent-session limit."""
 
@@ -210,6 +243,16 @@ class Bulk:
 
 RUNS: dict[str, Run] = {}
 BULKS: dict[str, Bulk] = {}
+GMAIL_SESSIONS: dict[str, dict] = {}  # browser session id -> {token, email, expires}; memory only
+OAUTH_STATES: dict[str, float] = {}
+GMAIL_ON = gmail.enabled()
+LOCAL_HOSTS = {"127.0.0.1:8000", "localhost:8000"}
+
+
+def _gmail_allowed(request: Request) -> bool:
+    """Gmail only for requests made on this machine: the public tunnel link stays demo-inbox-only,
+    so strangers' email never passes through this server."""
+    return GMAIL_ON and (not PUBLIC or request.headers.get("host", "") in LOCAL_HOSTS)
 app = FastAPI(title="ExitPass")
 
 
@@ -221,14 +264,70 @@ def _run(run_id: str) -> Run:
 
 
 @app.get("/", response_class=HTMLResponse)
-def index() -> str:
+def home() -> str:
+    return (WEB / "inbox.html").read_text()
+
+
+@app.get("/single", response_class=HTMLResponse)
+def single() -> str:
     return (WEB / "index.html").read_text()
 
 
 @app.get("/api/config")
-def config() -> dict:
+def config(request: Request) -> dict:
     return {"gauntlet_base": GAUNTLET_BASE, "brands": gauntlet.BRANDS, "voice": voice.enabled(), "public": PUBLIC,
-            "infamy": {k: v["name"] for k, v in gauntlet.INFAMY.items()}}
+            "infamy": {k: v["name"] for k, v in gauntlet.INFAMY.items()}, "gmail": _gmail_allowed(request)}
+
+
+def _gmail_session(request: Request) -> Optional[dict]:
+    session = GMAIL_SESSIONS.get(request.cookies.get("xp_sid", ""))
+    if session and session["expires"] > time.time():
+        return session
+    return None
+
+
+@app.get("/auth/google/start")
+def google_start(request: Request) -> RedirectResponse:
+    if not _gmail_allowed(request):
+        raise HTTPException(403, "Gmail is available when you run ExitPass locally with Google OAuth configured.")
+    state = secrets.token_urlsafe(24)
+    OAUTH_STATES[state] = time.time()
+    return RedirectResponse(gmail.auth_url(state))
+
+
+@app.get("/auth/google/callback")
+def google_callback(request: Request, state: str = "", code: str = "", error: str = "") -> RedirectResponse:
+    if not _gmail_allowed(request) or OAUTH_STATES.pop(state, None) is None:
+        return RedirectResponse("/?gmail=error")
+    if error or not code:
+        return RedirectResponse("/?gmail=denied")
+    try:
+        token = gmail.exchange_code(code)
+        email = gmail.account_email(token["access_token"])
+    except Exception:
+        return RedirectResponse("/?gmail=error")
+    sid = secrets.token_urlsafe(24)
+    GMAIL_SESSIONS[sid] = {"token": token["access_token"], "email": email,
+                           "expires": time.time() + int(token.get("expires_in", 3600)) - 60}
+    response = RedirectResponse("/?gmail=connected")
+    response.set_cookie("xp_sid", sid, httponly=True, samesite="lax", max_age=3600)
+    return response
+
+
+@app.get("/api/gmail/status")
+def gmail_status(request: Request) -> dict:
+    session = _gmail_session(request)
+    return {"enabled": _gmail_allowed(request), "connected": bool(session), "email": session["email"] if session else None}
+
+
+@app.post("/api/gmail/disconnect")
+def gmail_disconnect(request: Request) -> Response:
+    session = GMAIL_SESSIONS.pop(request.cookies.get("xp_sid", ""), None)
+    if session:
+        gmail.revoke(session["token"])
+    response = Response(status_code=204)
+    response.delete_cookie("xp_sid")
+    return response
 
 
 def _spend_voice_call() -> None:
@@ -356,8 +455,20 @@ def inbox_page() -> str:
     return (WEB / "inbox.html").read_text()
 
 
+class DiscoverRequest(BaseModel):
+    source: str = "demo"
+
+
 @app.post("/api/discover")
-def discover() -> dict:
+def discover(request: Request, body: Optional[DiscoverRequest] = None) -> dict:
+    if body is not None and body.source == "gmail":
+        session = _gmail_session(request)
+        if not _gmail_allowed(request) or session is None:
+            raise HTTPException(401, "Connect Gmail first.")
+        run = GmailDiscoveryRun(session["token"], session["email"])
+        RUNS[run.state.run_id] = run
+        run.thread.start()
+        return {"run_id": run.state.run_id}
     if len(RUNS) >= MAX_TOTAL_RUNS:
         raise HTTPException(429, "This demo has reached its run limit for today.")
     if sum(1 for r in RUNS.values() if not r.done and not r.queued) >= MAX_ACTIVE_RUNS:
