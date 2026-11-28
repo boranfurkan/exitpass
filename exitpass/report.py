@@ -60,20 +60,28 @@ def render_report(state: RunState) -> str:
     ) or "<li>No decisions were needed.</li>"
     final_img = _img(state, len(state.screenshots) - 1, "Final screen")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ExitPass report</title><style>
-:root{{--ink:#15171a;--muted:#6b7280;--line:#e5e7eb;--ok:#127a3c;--warn:#a15c00;--bad:#b3261e}}
-body{{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fafaf7}}
-main{{max-width:920px;margin:0 auto;padding:40px 20px}} h1{{margin:0 0 4px;font-size:34px}} .muted{{color:var(--muted)}}
-.banner{{padding:18px 22px;border-radius:14px;margin:20px 0;font-size:20px;font-weight:700}}
-.banner.ok{{background:#e7f6ec;color:var(--ok)}} .banner.warn{{background:#fff4e2;color:var(--warn)}} .banner.bad{{background:#fdecea;color:var(--bad)}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}}
-.stat{{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}} .stat b{{display:block;font-size:22px}}
-section{{margin-top:32px}} li.pass::marker{{content:"✅ "}} li.fail::marker{{content:"❌ "}} li.unclear::marker{{content:"❔ "}}
-.pattern{{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}}
-.tag{{display:inline-block;background:#ffece6;color:#c2410c;font-weight:700;border-radius:999px;padding:2px 12px}}
-img{{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:8px}}
+<title>ExitPass report</title><link rel="preconnect" href="https://fonts.gstatic.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&display=swap"><style>
+:root{{--bg:oklch(0.3 0.065 282);--paper:#ece9f5;--mist:#bdb6ea;--ink:#111;--soft:#121117;--card:#f3f0fa;--lav:#c9c2ff;--butter:#f7d774;--sky:#9fd8f0;--lime:#c9f07a;--coral:#f28b9e;--cream:#fff6ee;--blush:#f2c9cf}}
+*{{box-sizing:border-box}} body{{margin:0;background:var(--bg);color:var(--paper);font:17px/1.5 "Bricolage Grotesque",system-ui,sans-serif;background-image:radial-gradient(circle,rgba(236,233,245,.09) 1.2px,transparent 1.8px);background-size:26px 26px}}
+main{{max-width:940px;margin:0 auto;padding:44px 22px 70px}} .muted{{color:var(--mist)}} a{{color:inherit}}
+.label{{font:500 11px/1 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mist)}}
+h1{{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(44px,6vw,80px);line-height:1;margin:14px 0 8px;letter-spacing:-.01em}}
+h2{{font-weight:800;font-stretch:75%;text-transform:uppercase;letter-spacing:.01em;font-size:28px;margin:0 0 12px}}
+.banner{{display:inline-block;padding:12px 18px;border:2.5px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);color:var(--soft);font-weight:800;font-stretch:75%;text-transform:uppercase;letter-spacing:.02em;font-size:22px;margin:18px 0;transform:rotate(-1deg)}}
+.banner.ok{{background:var(--lime)}} .banner.warn{{background:var(--butter)}} .banner.bad{{background:var(--coral)}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:8px 0 16px}}
+.stat{{background:var(--card);color:var(--soft);border:2.5px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);padding:12px 14px}} .stat b{{display:block;font-size:22px;font-weight:800;font-stretch:75%}}
+.stat:nth-child(1){{background:var(--lav)}} .stat:nth-child(2){{background:var(--sky)}} .stat:nth-child(3){{background:var(--butter)}} .stat:nth-child(4){{background:var(--card)}}
+.stat .muted{{color:#4a4759}}
+section{{margin-top:30px;background:var(--card);color:var(--soft);border:2.5px solid var(--ink);border-radius:18px;box-shadow:5px 6px 0 #141414;padding:22px}}
+section .muted{{color:#5d5a6e}}
+li.pass::marker{{content:"✅ "}} li.fail::marker{{content:"❌ "}} li.unclear::marker{{content:"❔ "}} li{{margin:6px 0}}
+.pattern{{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:14px;margin:14px 0}}
+.tag{{display:inline-block;background:var(--coral);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);color:var(--soft);font-weight:800;font-stretch:75%;text-transform:uppercase;letter-spacing:.02em;border-radius:9px;padding:4px 10px;transform:rotate(-1.5deg)}}
+img{{max-width:100%;border:2px solid var(--ink);border-radius:10px;margin-top:10px}}
+code,.code{{font-family:"JetBrains Mono",monospace}}
 </style></head><body><main>
-<p class="muted">ExitPass evidence report · {e(time.strftime("%d %b %Y %H:%M", time.localtime(state.started_at)))}</p>
+<p class="label">◇ ExitPass evidence report · {e(time.strftime("%d %b %Y %H:%M", time.localtime(state.started_at)))}</p>
 <h1>{e(result.get("service_name") or "Subscription")}</h1>
 <p class="muted">Request: “{e(state.request)}” · <a href="{e(state.url)}">{e(state.url)}</a></p>
 <div class="banner {headline[1]}">{e(headline[0])}</div>

@@ -346,6 +346,11 @@ def poll(run_id: str, since: int = -1) -> dict:
     return {"events": events, "done": run.done and since + 1 + len(events) >= len(run.bridge.events)}
 
 
+@app.get("/theme.css")
+def theme() -> Response:
+    return Response((WEB / "theme.css").read_text(), media_type="text/css")
+
+
 @app.get("/inbox", response_class=HTMLResponse)
 def inbox_page() -> str:
     return (WEB / "inbox.html").read_text()

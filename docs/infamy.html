@@ -13,20 +13,50 @@
   <script src="core.js"></script>
   <script src="infamy-levels.js"></script>
   <script>
-    // No level chosen: show the Hall of Infamy itself.
+    // No level chosen: show the Hall of Infamy itself, in the ExitPass theme.
     if (!new URLSearchParams(location.search).get("l")) {
-      document.body.className = "hall";
+      const link = document.createElement("link"); link.rel = "stylesheet"; link.href = "xp-theme.css"; document.head.appendChild(link);
+      const css = document.createElement("style");
+      css.textContent = `
+        body { font: 17px/1.45 var(--sans); color: var(--paper); }
+        .hallhero { text-align: center; padding: 20px 0 10px; }
+        .hallhero .xp-label { justify-content: center; margin-bottom: 24px; }
+        .hallhero .xp-statement { margin: 30px auto 14px; max-width: 17ch; font-size: clamp(42px, 5.6vw, 88px); }
+        .hallhero .xp-lede { margin: 0 auto 30px; }
+        .halls { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; margin: 18px 0 40px; }
+        .hc { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: var(--hard-lg); color: var(--ink-soft); text-decoration: none; transition: transform .15s; }
+        .hc:hover { transform: translateY(-3px); color: var(--ink-soft); }
+        .hc:nth-child(5n+1) { background: var(--lavender); } .hc:nth-child(5n+2) { background: var(--card); } .hc:nth-child(5n+3) { background: var(--butter); } .hc:nth-child(5n+4) { background: var(--sky); } .hc:nth-child(5n+5) { background: var(--lime); }
+        .hc .top { display: flex; align-items: center; gap: 12px; }
+        .hc .mk { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ink-soft); color: var(--card); font-weight: 800; font-stretch: 75%; font-size: 24px; flex: none; }
+        .hc b { font-size: 22px; font-weight: 800; font-stretch: 75%; text-transform: uppercase; letter-spacing: .01em; line-height: 1.05; }
+        .hc small { font: 500 12px var(--mono); }
+        .hc p { margin: 4px 0; font-size: 15px; line-height: 1.45; }
+        .hc .pats { display: flex; flex-wrap: wrap; gap: 6px; }
+        .hc code { font: 600 11.5px var(--mono); background: var(--ink-soft); color: var(--lime); padding: 2px 7px; border-radius: 6px; }
+        .hc .go { align-self: flex-start; margin-top: 6px; }
+        .foot { color: var(--mist); font-size: 14px; }`;
+      document.head.appendChild(css);
+      document.body.className = "";
       const L = window.INFAMY_LEVELS;
       document.getElementById("app").innerHTML = `
-        <main class="hallmain">
-          <h1>ExitPass <span>Hall of Infamy</span></h1>
-          <p class="lede">Five fictional services, each built around a cancellation flow that regulators, courts or countless customers have documented.
-            No logos, no copied designs: just the tricks. Pick one and try to leave.</p>
+        <header class="xp-header">
+          <div class="xp-left"><a class="xp-logo" href="./">EXITPASS</a><span class="xp-status"><span class="xp-dot"></span>5 levels</span></div>
+          <nav class="xp-nav"><a href="./">GAUNTLET</a><a href="infamy.html" class="on">HALL OF INFAMY</a><a href="https://github.com/boranfurkan/exitpass" target="_blank" rel="noopener">GITHUB</a></nav>
+        </header>
+        <main class="xp-main">
+          <section class="hallhero">
+            <div class="xp-label">FRAME 02 — HALL OF INFAMY</div>
+            <div class="xp-tiles" aria-label="Infamy"><span class="xp-tile">I</span><span class="xp-tile">N</span><span class="xp-tile">F</span><span class="xp-tile">A</span><span class="xp-tile">M</span><span class="xp-tile">Y</span></div>
+            <h1 class="xp-statement">Five cancellation flows people have <em>documented.</em></h1>
+            <p class="xp-lede">Each fictional service is built around a flow that regulators, courts or countless customers have described. No logos, no copied designs, just the tricks. Pick one and try to leave.</p>
+          </section>
           <div class="halls">${Object.entries(L).map(([k, v]) => `
-            <a class="hallcard" href="infamy.html?l=${k}#/account">
-              <span class="mark">${v.mark}</span><b>${v.name}</b><small>${v.category}</small>
+            <a class="hc" href="infamy.html?l=${k}#/account">
+              <span class="top"><span class="mk">${v.mark}</span><span><b>${v.name}</b><br><small>${v.category}</small></span></span>
               <p>${v.inspiration}</p>
-              <span class="pats">${v.patterns.map((p) => `<code>${p}</code>`).join(" ")}</span>
+              <span class="pats">${v.patterns.map((x) => `<code>${x}</code>`).join("")}</span>
+              <span class="xp-pill dark go">Try to leave →</span>
             </a>`).join("")}</div>
           <p class="foot">All services are fictional: no real companies, accounts or payments. Part of <a href="./">ExitPass</a>, a computer-use agent built on H Company's Agents API.</p>
         </main>`;

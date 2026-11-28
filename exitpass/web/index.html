@@ -4,99 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ExitPass</title>
+<link rel="stylesheet" href="/theme.css">
 <style>
-  :root { --ink:#121417; --muted:#6b7280; --line:#e7e5e0; --bg:#f7f6f2; --card:#fff; --accent:#ff5a36; --ok:#127a3c; --okbg:#e7f6ec; --warn:#a15c00; --warnbg:#fff4e2; --bad:#b3261e; --badbg:#fdecea; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
-  header { display:flex; align-items:center; justify-content:space-between; padding:18px 28px; }
-  .brand { font-weight:900; font-size:22px; letter-spacing:-0.02em; } .brand span { color:var(--accent); }
-  .tag { color:var(--muted); font-size:14px; }
-  main { max-width:1280px; margin:0 auto; padding:0 28px 40px; }
-  .hero { max-width:920px; margin:28px auto 0; text-align:center; }
-  .hero h1 { font-size:44px; line-height:1.08; letter-spacing:-0.03em; margin:0 0 10px; }
-  .hero p { color:var(--muted); font-size:18px; margin:0 0 26px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
-  form.start { text-align:left; display:grid; gap:14px; }
-  label { font-weight:650; font-size:14px; display:block; margin-bottom:6px; }
-  input[type=text] { width:100%; font:inherit; font-size:16px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; }
-  .row { display:flex; gap:10px; align-items:center; }
-  .row input { flex:1; min-width:280px; }
-  .row { flex-wrap:wrap; }
-  button, .btn { font:inherit; font-weight:700; border:1px solid var(--line); background:#fff; color:var(--ink); padding:11px 16px; border-radius:12px; cursor:pointer; text-decoration:none; display:inline-block; white-space:nowrap; }
-  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); font-size:17px; padding:14px 22px; }
-  button.go { background:var(--ok); color:#fff; border-color:var(--ok); }
-  button.no { background:#fff; color:var(--bad); border-color:#f3c2bd; }
-  button:disabled { opacity:.5; cursor:default; }
-  .hint { color:var(--muted); font-size:13px; }
-  select { font:inherit; font-weight:650; padding:11px 12px; border:1px solid var(--line); border-radius:12px; background:#fff; max-width:190px; }
-  #live { display:none; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap:22px; margin-top:8px; }
-  .statusbar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
-  .pill { display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-weight:650; }
-  .dot { width:9px; height:9px; border-radius:50%; background:var(--accent); animation:pulse 1.2s infinite; }
-  .dot.idle { animation:none; background:var(--muted); }
-  @keyframes pulse { 50% { opacity:.25; } }
-  .timeline { display:flex; flex-direction:column; gap:10px; max-height:72vh; overflow:auto; padding-right:4px; }
-  .ev { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
-  .ev.thought { color:var(--muted); font-style:italic; font-size:14px; background:transparent; border-style:dashed; }
-  .ev.action { font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; color:#374151; background:#fbfaf8; }
-  .ev.pattern { border:1.5px solid #ffc4b5; background:#fff7f4; }
-  .ev.pattern .k { color:#c2410c; font-weight:800; }
-  .ev.pattern img { width:100%; border-radius:8px; margin-top:8px; border:1px solid var(--line); cursor:zoom-in; }
-  .ev.ask, .ev.approval { border:2px solid var(--ink); box-shadow:0 6px 24px rgba(0,0,0,.08); }
-  .ev.ask h3, .ev.approval h3 { margin:0 0 6px; font-size:16px; }
-  .ev .opts { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-  .ev.resolved { border-width:1px; box-shadow:none; opacity:.75; }
-  .ev.confirm { border:1.5px solid #9fd8b3; background:var(--okbg); color:var(--ok); font-weight:700; }
-  .ev.error { border-color:#f3c2bd; background:var(--badbg); color:var(--bad); }
-  .screen { position:sticky; top:12px; }
-  .screen .frame { background:#111; border-radius:14px; overflow:hidden; aspect-ratio:1280/800; display:grid; place-items:center; color:#888; }
-  .screen img { width:100%; display:block; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
-  .chip { background:#ffece6; color:#c2410c; font-weight:700; border-radius:999px; padding:3px 12px; font-size:13px; }
-  .proof { margin-top:16px; border-radius:16px; padding:22px; }
-  .proof.ok { background:var(--okbg); border:1.5px solid #9fd8b3; } .proof.warn { background:var(--warnbg); border:1.5px solid #f5d29a; } .proof.bad { background:var(--badbg); border:1.5px solid #f3c2bd; }
-  .proof h2 { margin:0 0 6px; font-size:26px; letter-spacing:-0.02em; }
-  .proof .code { font:800 22px ui-monospace,Menlo,monospace; }
-  .proof ul { margin:10px 0; padding-left:20px; }
-  .stats { display:flex; gap:18px; flex-wrap:wrap; color:#374151; font-weight:650; margin:8px 0; }
-  dialog { border:0; padding:0; border-radius:12px; max-width:92vw; } dialog img { max-width:92vw; max-height:88vh; display:block; }
-  .mic.rec { background:var(--bad); color:#fff; border-color:var(--bad); animation:pulse 1s infinite; }
-  .heard { color:var(--muted); font-size:13px; margin-top:6px; }
-  #voiceToggle[aria-pressed="false"] { opacity:.6; }
-  @media (max-width: 900px) { #live { grid-template-columns:1fr; } .screen { position:static; } .hero h1 { font-size:34px; } }
+  .hero { position: relative; text-align: center; padding: 26px 0 10px; }
+  .hero .xp-label { justify-content: center; margin-bottom: 26px; }
+  .hero .xp-statement { margin: 34px auto 14px; max-width: 16ch; }
+  .hero .xp-lede { margin: 0 auto 26px; text-align: center; }
+  .hero-top { position: relative; }
+  .deco { position: absolute; pointer-events: none; z-index: 1; }
+  .deco.a { left: 7%; top: 52%; transform: rotate(-9deg); } .deco.b { right: 7%; top: 38%; transform: rotate(7deg); }
+  .deco.c { left: 3%; top: 84%; transform: rotate(6deg); } .deco.d { right: 4%; top: 70%; }
+  .deco.e { right: 2%; top: 4%; transform: rotate(-5deg); }
+  .deco.strike { text-decoration: line-through; text-decoration-thickness: 2.5px; }
+  .cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 34px; }
+  .startcard { max-width: 920px; margin: 0 auto; text-align: left; }
+  form.start { display: grid; gap: 18px; }
+  form.start label { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 800; font-stretch: 75%; letter-spacing: 0.04em; text-transform: uppercase; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row .xp-field { flex: 1; min-width: 260px; }
+  select.xp-field { flex: 0 1 220px; min-width: 0; font-weight: 600; }
+  .hint { color: #5d5a6e; font-size: 14px; }
+  .go-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+  #live { display: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; margin-top: 6px; }
+  .statusbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid rgba(236,233,245,.45); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-stretch: 87.5%; font-size: 15px; line-height: 1; }
+  #meter { font: 500 13px/1 var(--mono); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 3px rgba(201,240,122,.25); animation: xp-pulse 1.2s infinite; }
+  .dot.idle { animation: none; background: var(--butter); box-shadow: 0 0 0 3px rgba(247,215,116,.25); }
+  .timeline { display: flex; flex-direction: column; gap: 12px; max-height: 70vh; overflow: auto; padding: 4px 8px 12px 2px; }
+  .ev { font-size: 15px; }
+  .ev.thought { font-family: var(--serif); font-style: italic; font-size: 19px; line-height: 1.3; color: var(--mist); padding: 2px 4px; }
+  .ev.action { align-self: flex-start; background: var(--ink-soft); color: var(--lime); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: var(--hard); font: 500 13px/1.4 var(--mono); padding: 8px 12px; max-width: 100%; }
+  .ev.pattern, .ev.ask, .ev.approval, .ev.confirm, .ev.error { background: var(--card); color: var(--ink-soft); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: var(--hard-lg); padding: 14px 16px; }
+  .ev.pattern .k { display: inline-block; background: var(--coral); border: 2px solid var(--ink); border-radius: 10px; box-shadow: var(--hard-sm); padding: 5px 10px; font-weight: 800; font-stretch: 75%; letter-spacing: .02em; text-transform: uppercase; font-size: 14px; transform: rotate(-1.5deg); margin-bottom: 8px; }
+  .ev.pattern img { width: 100%; border-radius: 10px; margin-top: 10px; border: 2px solid var(--ink); cursor: zoom-in; }
+  .ev.ask { background: var(--butter); } .ev.approval { background: var(--cream); }
+  .ev.ask h3, .ev.approval h3 { margin: 0 0 6px; font-size: 20px; font-weight: 800; font-stretch: 75%; letter-spacing: .02em; text-transform: uppercase; }
+  .ev .opts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .ev .opts button { padding: 11px 16px; border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 5px 0 var(--ink); background: var(--card); color: var(--ink); font-weight: 700; font-stretch: 75%; letter-spacing: .03em; font-size: 15px; text-transform: uppercase; cursor: pointer; transition: transform .08s, box-shadow .08s; }
+  .ev .opts button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+  .ev .opts button.go { background: var(--lime); } .ev .opts button.no { background: var(--coral); }
+  .ev .opts button:disabled { opacity: .5; cursor: default; }
+  .ev.resolved { opacity: .7; box-shadow: var(--hard-sm); }
+  .ev.confirm { background: var(--lime); font-weight: 700; } .ev.error { background: var(--coral); }
+  .heard { font-size: 14px; margin-top: 8px; color: #5d5a6e; }
+  .mic { border: 2px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink-soft); font-weight: 700; font-stretch: 87.5%; padding: 10px 16px; cursor: pointer; box-shadow: var(--hard-sm); }
+  .mic.rec { background: var(--coral); animation: xp-pulse 1s infinite; }
+  .screen { position: sticky; top: 96px; }
+  .screen .xp-label { margin-bottom: 10px; }
+  #shotCaption { margin-top: 10px; font: 500 12px var(--mono); color: var(--mist); }
+  .patterns-h { margin: 22px 0 0; font-size: 26px; font-weight: 800; font-stretch: 75%; letter-spacing: .01em; text-transform: uppercase; }
+  .patterns-h span { display: inline-grid; place-items: center; min-width: 40px; height: 40px; margin-left: 6px; padding: 0 8px; background: var(--lime); color: var(--ink-soft); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: var(--hard-sm); transform: rotate(-3deg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .chip { display: inline-flex; padding: 7px 11px; border: 2px solid var(--ink); border-radius: 10px; box-shadow: var(--hard-sm); color: var(--ink-soft); font-size: 14px; font-weight: 700; font-stretch: 87.5%; line-height: 1; background: var(--card); }
+  .chip:nth-child(5n+1) { background: var(--lavender); transform: rotate(-2deg); } .chip:nth-child(5n+2) { background: var(--butter); transform: rotate(1.5deg); }
+  .chip:nth-child(5n+3) { background: var(--sky); transform: rotate(-1deg); } .chip:nth-child(5n+4) { background: var(--coral); transform: rotate(2deg); } .chip:nth-child(5n+5) { background: var(--lime); transform: rotate(-1.5deg); }
+  .proof { position: relative; margin-top: 18px; background: var(--card); color: var(--ink-soft); border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: var(--hard-lg); padding: 24px; }
+  .proof.ok { background: var(--cream); } .proof.warn { background: var(--butter); } .proof.bad { background: var(--blush); }
+  .proof h2 { margin: 0 0 10px; font-family: var(--serif); font-weight: 400; font-size: 44px; line-height: 1; letter-spacing: -.01em; }
+  .proof .code { font: 600 22px var(--mono); background: var(--ink-soft); color: var(--lime); padding: 2px 10px; border-radius: 8px; }
+  .proof ul { margin: 12px 0; padding-left: 20px; } .proof li { margin: 4px 0; }
+  .proof .stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+  .proof .stats span { border: 2px solid var(--ink); border-radius: 10px; padding: 6px 10px; background: #fff; box-shadow: var(--hard-sm); font-weight: 700; font-stretch: 87.5%; font-size: 14px; }
+  .proof .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+  .proof .xp-burst { position: absolute; right: -18px; top: -30px; }
+  dialog { border: 2.5px solid var(--ink); padding: 0; border-radius: 16px; max-width: 92vw; box-shadow: var(--hard-lg); } dialog img { max-width: 92vw; max-height: 88vh; display: block; }
+  dialog::backdrop { background: rgba(12,11,16,.7); }
+  @media (max-width: 980px) { #live { grid-template-columns: 1fr; } .screen { position: static; } .deco { display: none; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">Exit<span>Pass</span></div>
-  <div class="row"><span class="tag">A computer-use agent that cancels subscriptions for you · H Agents API · voice by ElevenLabs</span>
-    <button id="voiceToggle" aria-pressed="true" style="display:none" title="ExitPass speaks its questions; answer by voice or tap">🔊 Voice on</button></div>
+<header class="xp-header">
+  <div class="xp-left"><a class="xp-logo" href="/">EXITPASS</a><span class="xp-status"><span class="xp-dot"></span>Agents online</span></div>
+  <nav class="xp-nav">
+    <button id="voiceToggle" class="xp-navbtn" aria-pressed="true" style="display:none" title="ExitPass speaks its questions; answer by voice or tap"><span class="xp-bars"><i></i><i></i><i></i></span><span id="voiceLabel">VOICE ON</span></button>
+    <a href="/" class="on">CANCEL ONE</a><a href="/inbox">INBOX</a><a id="navGauntlet" href="#" target="_blank" rel="noopener">GAUNTLET</a><a id="navHall" href="#" target="_blank" rel="noopener">HALL OF INFAMY</a>
+  </nav>
 </header>
-<main>
+<main class="xp-main">
   <section class="hero" id="hero">
-    <h1>Companies design cancellation to fail.<br>ExitPass fights back.</h1>
-    <p>Tell it what to cancel. It works through the company's own website, turns down offers unless you want them, asks before anything irreversible, and brings back proof.</p>
-    <p><a class="btn" href="/inbox" style="border-color:var(--ink)">📬 New: scan your inbox and cancel everything in one click →</a></p>
-    <div class="card">
+   <div class="hero-top">
+    <div aria-hidden="true">
+      <span class="deco a xp-sticker" style="background:var(--butter)">No thanks</span>
+      <span class="deco b xp-term">✓ CANCELLED</span>
+      <span class="deco c xp-sticker strike" style="background:var(--coral)">50% off if you stay</span>
+      <span class="deco d xp-burst"><svg viewBox="0 0 100 100"><polygon points="50.0,1.0 60.4,11.4 74.5,7.6 78.3,21.7 92.4,25.5 88.6,39.6 99.0,50.0 88.6,60.4 92.4,74.5 78.3,78.3 74.5,92.4 60.4,88.6 50.0,99.0 39.6,88.6 25.5,92.4 21.7,78.3 7.6,74.5 11.4,60.4 1.0,50.0 11.4,39.6 7.6,25.5 21.7,21.7 25.5,7.6 39.6,11.4" fill="var(--lime)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/></svg><span>BYE!</span></span>
+      <span class="deco e xp-sticker" style="background:var(--card)">£0.00 / mo</span>
+    </div>
+    <div class="xp-label">FRAME 01 — CANCEL ONE</div>
+    <div class="xp-tiles" aria-label="ExitPass"><span class="xp-tile">E</span><span class="xp-tile">X</span><span class="xp-tile">I</span><span class="xp-tile">T</span><span class="xp-tile gap"></span><span class="xp-tile">P</span><span class="xp-tile">A</span><span class="xp-tile">S</span><span class="xp-tile">S</span></div>
+    <h1 class="xp-statement">Companies design cancellation to <em>fail.</em></h1>
+    <p class="xp-lede">ExitPass fights back. It works through the company's own website, turns down offers unless you want them, asks before anything irreversible, and brings back proof.</p>
+    <div class="cta"><a class="xp-pill dark" href="/inbox">📬 Scan your inbox, cancel everything in one click ♪</a></div>
+   </div>
+    <div class="xp-card startcard">
       <form class="start" id="startForm">
         <div>
           <label for="req">What do you want to cancel?</label>
           <div class="row">
-            <input type="text" id="req" value="Cancel my subscription.">
+            <input type="text" id="req" class="xp-field" value="Cancel my subscription.">
             <button type="button" class="mic" id="reqMic" style="display:none" title="Say what you want to cancel">🎙 Say it</button>
           </div>
         </div>
         <div>
           <label for="url">Service website</label>
           <div class="row">
-            <input type="text" id="url" placeholder="https://…">
-            <button type="button" id="shuffle" title="Generate a brand-new dark-pattern maze">🎲 Shuffle gauntlet</button>
-            <select id="infamy" title="Levels modeled on documented cancellation flows"><option value="">🏛 Hall of Infamy…</option></select>
-            <a class="btn" id="peek" target="_blank" rel="noopener">Open ↗</a>
+            <input type="text" id="url" class="xp-field" placeholder="https://…">
+            <button type="button" id="shuffle" class="xp-press sm butter" title="Generate a brand-new dark-pattern maze">🎲 Shuffle</button>
+            <select id="infamy" class="xp-field" title="Levels modeled on documented cancellation flows"><option value="">🏛 Hall of Infamy…</option></select>
+            <a class="xp-pill light" id="peek" target="_blank" rel="noopener">Open ↗</a>
           </div>
-          <div class="hint" style="margin-top:6px">🎲 The Gauntlet generates a new dark-pattern maze on every shuffle. 🏛 The <a href="#" id="hallLink" target="_blank" rel="noopener">Hall of Infamy</a> has levels modeled on documented cancellation flows, including a hidden early termination fee and a retention chatbot.</div>
+          <div class="hint" style="margin-top:10px">🎲 The Gauntlet generates a new dark-pattern maze on every shuffle. 🏛 The <a href="#" id="hallLink" target="_blank" rel="noopener">Hall of Infamy</a> has levels modeled on documented cancellation flows, including a hidden early termination fee and a retention chatbot.</div>
         </div>
-        <div><button class="primary" type="submit" id="go">Cancel it for me →</button> <span class="hint" id="startErr"></span></div>
+        <div class="go-row"><button class="xp-press lime" type="submit" id="go">Cancel it for me →</button> <span class="hint" id="startErr"></span></div>
       </form>
     </div>
   </section>
@@ -106,16 +126,18 @@
       <div class="statusbar">
         <span class="pill"><span class="dot" id="dot"></span><span id="statusText">Starting…</span></span>
         <span class="pill" id="meter">step 0</span>
-        <a class="btn" id="agentView" target="_blank" rel="noopener" style="display:none">Watch in Agent View ↗</a>
-        <button id="stop">Stop</button>
+        <a class="xp-pill ghost" id="agentView" target="_blank" rel="noopener" style="display:none">Agent View ↗</a>
+        <button id="stop" class="xp-pill ghost">Stop</button>
       </div>
       <div class="timeline" id="timeline"></div>
       <div id="proof"></div>
     </div>
     <div class="screen">
-      <div class="frame" id="frame">Waiting for the first screenshot…</div>
-      <div class="hint" id="shotCaption" style="margin-top:6px"></div>
-      <h3 style="margin:18px 0 0">Dark patterns caught: <span id="patternCount">0</span></h3>
+      <div class="xp-label">FRAME 02 — LIVE VIEW</div>
+      <div class="xp-browser"><div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="addr" id="addr">exitpass</span></div>
+        <div class="view" id="frame">Waiting for the first screenshot…</div></div>
+      <div id="shotCaption"></div>
+      <h3 class="patterns-h">Dark patterns caught <span id="patternCount">0</span></h3>
       <div class="chips" id="chips"></div>
     </div>
   </section>
@@ -144,6 +166,7 @@ fetch("/api/config").then((r) => r.json()).then((c) => {
   if (c.public) $("url").readOnly = true;
   for (const [k, name] of Object.entries(c.infamy || {})) $("infamy").insertAdjacentHTML("beforeend", `<option value="${k}">${name}</option>`);
   $("hallLink").href = `${c.gauntlet_base}infamy.html`;
+  $("navHall").href = `${c.gauntlet_base}infamy.html`; $("navGauntlet").href = c.gauntlet_base;
 });
 
 // ---- Voice (ElevenLabs): ExitPass speaks its questions; you can answer by voice ----
@@ -151,7 +174,7 @@ let voiceOn = true, speechChain = Promise.resolve();
 $("voiceToggle").onclick = () => {
   voiceOn = !voiceOn;
   $("voiceToggle").setAttribute("aria-pressed", String(voiceOn));
-  $("voiceToggle").textContent = voiceOn ? "🔊 Voice on" : "🔇 Voice off";
+  $("voiceLabel").textContent = voiceOn ? "VOICE ON" : "VOICE OFF";
 };
 function speak(text) {
   if (!config.voice || !voiceOn || !text) return;
@@ -218,6 +241,7 @@ $("startForm").onsubmit = async (e) => {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { $("startErr").textContent = data.detail || "Could not start."; $("go").disabled = false; return; }
   runId = data.run_id; startedAt = Date.now();
+  try { const u = new URL($("url").value); $("addr").textContent = u.host + u.pathname + u.search; } catch (_) {}
   $("hero").style.display = "none"; $("live").style.display = "grid";
   timerHandle = setInterval(updateMeter, 1000);
   listen();
@@ -264,7 +288,7 @@ const handlers = {
   screenshot: (e) => {
     $("frame").innerHTML = `<img src="${shot(e.index)}" alt="Live view of the agent's browser">`;
     $("frame").querySelector("img").onclick = () => zoom(shot(e.index));
-    $("shotCaption").textContent = `Live view · frame ${e.index + 1}`;
+    $("shotCaption").textContent = `LIVE · FRAME ${String(e.index + 1).padStart(3, "0")}`;
   },
   metrics: (e) => { steps = e.steps || steps; cost = e.cost_usd ?? cost; updateMeter(); },
   dark_pattern: (e) => {
@@ -326,7 +350,8 @@ function finish(e) {
   const checks =(v.checks || []).map((c) => `<li>${c.status === "pass" ? "✅" : c.status === "fail" ? "❌" : "❔"} <b>${esc(c.name)}</b>: ${esc(c.detail)}</li>`).join("");
   const det = v.detection ? `<div>Dark-pattern detection: <b>${v.detection.detected.length}/${v.detection.expected.length}</b> types the maze contained${v.detection.missed.length ? ` (missed: ${esc(v.detection.missed.join(", "))})` : ""}</div>` : "";
   const mins = Math.floor((e.duration_s || 0) / 60), secs = (e.duration_s || 0) % 60;
-  $("proof").innerHTML = `<div class="proof ${kind}">
+  const burst = v.overall === "verified" ? `<span class="xp-burst" aria-hidden="true"><svg viewBox="0 0 100 100"><polygon points="50.0,1.0 60.4,11.4 74.5,7.6 78.3,21.7 92.4,25.5 88.6,39.6 99.0,50.0 88.6,60.4 92.4,74.5 78.3,78.3 74.5,92.4 60.4,88.6 50.0,99.0 39.6,88.6 25.5,92.4 21.7,78.3 7.6,74.5 11.4,60.4 1.0,50.0 11.4,39.6 7.6,25.5 21.7,21.7 25.5,7.6 39.6,11.4" fill="var(--lime)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/></svg><span>BYE!</span></span>` : "";
+  $("proof").innerHTML = `<div class="proof ${kind}">${burst}
     <h2>${esc(title)}</h2>
     ${r.confirmation_code ? `<div>Confirmation <span class="code">${esc(r.confirmation_code)}</span></div>` : ""}
     ${r.access_until ? `<div>Access until <b>${esc(r.access_until)}</b></div>` : ""}
@@ -334,8 +359,8 @@ function finish(e) {
     ${det}<ul>${checks}</ul>
     ${r.summary ? `<p>${esc(r.summary)}</p>` : ""}
     ${e.error ? `<p class="hint">${esc(e.error)}</p>` : ""}
-    ${e.report_url ? `<a class="btn" href="${e.report_url}" target="_blank" rel="noopener">Open the evidence report ↗</a>` : ""}
-    <button onclick="location.reload()">Cancel something else</button>
+    <div class="actions">${e.report_url ? `<a class="xp-press sm lime" href="${e.report_url}" target="_blank" rel="noopener">Evidence report ↗</a>` : ""}
+    <button class="xp-pill light" onclick="location.reload()">Cancel something else</button></div>
   </div>`;
   $("proof").scrollIntoView({ behavior: "smooth" });
 }

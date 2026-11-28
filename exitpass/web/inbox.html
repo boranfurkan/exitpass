@@ -4,100 +4,137 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ExitPass · Inbox</title>
+<link rel="stylesheet" href="/theme.css">
 <style>
-  :root { --ink:#121417; --muted:#6b7280; --line:#e7e5e0; --bg:#f7f6f2; --accent:#ff5a36; --ok:#127a3c; --okbg:#e7f6ec; --warn:#a15c00; --warnbg:#fff4e2; --bad:#b3261e; --badbg:#fdecea; }
-  * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
-  header { display:flex; align-items:center; justify-content:space-between; padding:18px 28px; gap:12px; flex-wrap:wrap; }
-  .brand { font-weight:900; font-size:22px; letter-spacing:-0.02em; text-decoration:none; color:var(--ink); } .brand span { color:var(--accent); }
-  header a.nav { color:var(--muted); font-size:14px; }
-  main { max-width:1200px; margin:0 auto; padding:0 28px 48px; }
-  .step { display:none; } .step.on { display:block; }
-  .center { max-width:560px; margin:40px auto 0; text-align:center; }
-  h1 { font-size:40px; line-height:1.08; letter-spacing:-0.03em; margin:0 0 10px; }
-  .lede { color:var(--muted); font-size:17px; margin:0 0 24px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; }
-  input[type=email] { width:100%; font:inherit; font-size:16px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; margin:8px 0 14px; }
-  button, .btn { font:inherit; font-weight:700; border:1px solid var(--line); background:#fff; color:var(--ink); padding:11px 16px; border-radius:12px; cursor:pointer; text-decoration:none; display:inline-block; }
-  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); font-size:17px; padding:14px 22px; }
-  button.go { background:var(--ok); color:#fff; border-color:var(--ok); } button.no { color:var(--bad); border-color:#f3c2bd; }
-  button:disabled { opacity:.45; cursor:default; }
-  .providers { display:grid; gap:10px; margin-top:8px; } .providers button { width:100%; text-align:left; }
-  .hint { color:var(--muted); font-size:13px; }
-  .scan { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:20px; margin-top:12px; }
-  .feed { display:flex; flex-direction:column; gap:8px; max-height:62vh; overflow:auto; }
-  .ev { background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:14px; }
-  .ev.thought { color:var(--muted); font-style:italic; background:transparent; border-style:dashed; }
-  .frame { background:#111; border-radius:14px; overflow:hidden; aspect-ratio:1280/800; display:grid; place-items:center; color:#888; }
-  .frame img { width:100%; display:block; }
-  .total { font-size:44px; font-weight:900; letter-spacing:-0.03em; margin:0; } .total small { font-size:18px; color:var(--muted); font-weight:600; }
-  .subs { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; margin:18px 0; }
-  .sub { display:flex; gap:12px; align-items:flex-start; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:14px; cursor:pointer; }
-  .sub.on { border-color:var(--ink); } .sub input { margin-top:4px; transform:scale(1.25); }
-  .sub b { display:block; } .sub .price { margin-left:auto; font-weight:800; white-space:nowrap; }
-  .consent { display:flex; gap:10px; align-items:flex-start; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:8px 0 16px; }
-  details.excluded { color:var(--muted); margin-top:16px; }
-  .bar { display:flex; gap:22px; flex-wrap:wrap; align-items:baseline; margin:6px 0 16px; }
-  .bar .big { font-size:30px; font-weight:900; letter-spacing:-0.02em; } .bar .lbl { color:var(--muted); }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:14px; }
-  .run { background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:8px; }
-  .run.waiting { border-color:var(--ink); box-shadow:0 6px 24px rgba(0,0,0,.08); } .run.ok { border-color:#9fd8b3; } .run.bad { border-color:#f3c2bd; }
-  .run .head { display:flex; justify-content:space-between; gap:8px; align-items:center; }
-  .chip { font-size:12px; font-weight:800; border-radius:999px; padding:3px 10px; background:#eef0f3; color:#374151; white-space:nowrap; }
-  .chip.running { background:#fff1ec; color:#c2410c; } .chip.waiting { background:var(--ink); color:#fff; } .chip.ok { background:var(--okbg); color:var(--ok); } .chip.bad { background:var(--badbg); color:var(--bad); }
-  .mini { background:#111; border-radius:10px; overflow:hidden; aspect-ratio:1280/800; display:grid; place-items:center; color:#777; font-size:13px; }
-  .mini img { width:100%; display:block; }
-  .pats { display:flex; gap:4px; flex-wrap:wrap; } .pat { font-size:11px; font-weight:700; background:#ffece6; color:#c2410c; border-radius:999px; padding:1px 8px; }
-  .ask { border-top:1px dashed var(--line); padding-top:8px; } .ask .opts { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
-  .code { font:800 15px ui-monospace,Menlo,monospace; }
-  .links a { font-size:13px; margin-right:10px; }
-  @media (max-width: 900px) { .scan { grid-template-columns:1fr; } h1 { font-size:32px; } }
+  .step { display: none; } .step.on { display: block; }
+  .center { max-width: 720px; margin: 22px auto 0; text-align: center; position: relative; }
+  .center .xp-label { justify-content: center; margin-bottom: 22px; }
+  .center .xp-tiles { flex-wrap: nowrap; }
+  .center .xp-tile { width: clamp(38px, 4.4vw, 70px); height: clamp(42px, 4.8vw, 76px); font-size: clamp(24px, 3vw, 46px); border-radius: 12px; }
+  .center .xp-statement { font-size: clamp(42px, 5.4vw, 84px); margin: 26px 0 14px; }
+  .center .xp-lede { margin: 0 auto 26px; }
+  .center .xp-card { text-align: left; max-width: 560px; margin: 0 auto; }
+  .xp-card label { display: block; font-size: 15px; font-weight: 800; font-stretch: 75%; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 8px; }
+  .xp-card .xp-field { margin-bottom: 18px; }
+  .hint { color: #5d5a6e; font-size: 14px; }
+  .xp-main > section > .hint, .dark-hint { color: var(--mist); font: 500 12px var(--mono); letter-spacing: .06em; }
+  .providers { display: grid; gap: 14px; }
+  .prov { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 15px 18px; border: 2.5px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink-soft); font-weight: 700; font-stretch: 87.5%; font-size: 17px; box-shadow: var(--hard-sm); }
+  .prov:disabled { opacity: .55; }
+  .prov .soon { background: var(--butter); border: 2px solid var(--ink); border-radius: 8px; padding: 3px 8px; font-size: 12px; font-weight: 800; font-stretch: 75%; letter-spacing: .04em; transform: rotate(3deg); }
+  #connect { width: 100%; }
+  .deco { position: absolute; pointer-events: none; }
+  .scan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 28px; margin-top: 14px; }
+  .feed { display: flex; flex-direction: column; gap: 12px; max-height: 64vh; overflow: auto; padding: 4px 8px 12px 2px; }
+  .ev { align-self: flex-start; background: var(--ink-soft); color: var(--lime); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: var(--hard); font: 500 13px/1.4 var(--mono); padding: 8px 12px; max-width: 100%; }
+  .ev.thought { align-self: stretch; background: none; border: 0; box-shadow: none; color: var(--mist); font: italic 19px/1.3 var(--serif); padding: 2px 4px; }
+  .scanhead { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .scanhead h1 { margin: 0; }
+  .total { margin: 6px 0 0; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .total b { font-size: clamp(64px, 9vw, 140px); font-weight: 800; font-stretch: 75%; line-height: .85; letter-spacing: -.01em; }
+  .total small { font-family: var(--serif); font-style: italic; font-size: clamp(26px, 2.6vw, 42px); color: var(--mist); font-weight: 400; }
+  #totalSub { margin: 14px 0 6px; }
+  .subs { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; margin: 22px 0; }
+  .sub { position: relative; display: flex; gap: 12px; align-items: flex-start; background: var(--card); color: var(--ink-soft); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: var(--hard-sm); padding: 14px 16px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+  .sub.on { box-shadow: var(--hard-lg); transform: translate(-1px, -2px); }
+  .sub:nth-child(6n+1).on { background: var(--lavender); } .sub:nth-child(6n+2).on { background: var(--butter); } .sub:nth-child(6n+3).on { background: var(--sky); }
+  .sub:nth-child(6n+4).on { background: var(--lime); } .sub:nth-child(6n+5).on { background: var(--coral); } .sub:nth-child(6n+6).on { background: var(--card); }
+  .sub input { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--ink-soft); flex: none; }
+  .sub b { display: block; font-size: 19px; font-weight: 800; font-stretch: 75%; letter-spacing: .01em; text-transform: uppercase; }
+  .sub .hint { color: #3f3c4e; font-size: 13.5px; }
+  .sub .price { margin-left: auto; font: 600 16px var(--mono); white-space: nowrap; background: #fff; border: 2px solid var(--ink); border-radius: 8px; padding: 3px 8px; }
+  .consent { display: flex; gap: 12px; align-items: flex-start; background: var(--cream); color: var(--ink-soft); border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: var(--hard); padding: 14px 16px; margin: 8px 0 22px; max-width: 720px; cursor: pointer; }
+  .consent input { width: 20px; height: 20px; accent-color: var(--ink-soft); margin-top: 2px; flex: none; }
+  details.excluded { color: var(--mist); margin-top: 24px; } details.excluded summary { cursor: pointer; font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+  details.excluded li { margin: 6px 0; }
+  .bar { display: flex; gap: 16px; flex-wrap: wrap; align-items: stretch; margin: 6px 0 24px; }
+  .stat { border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: var(--hard-lg); color: var(--ink-soft); padding: 12px 18px; display: flex; align-items: baseline; gap: 10px; }
+  .stat:nth-child(1) { background: var(--lime); transform: rotate(-1.5deg); } .stat:nth-child(2) { background: var(--butter); transform: rotate(1deg); } .stat:nth-child(3) { background: var(--lavender); transform: rotate(-1deg); }
+  .stat .big { font-size: 40px; font-weight: 800; font-stretch: 75%; line-height: 1; } .stat .lbl { font-weight: 700; font-stretch: 87.5%; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 22px; }
+  .run { background: var(--card); color: var(--ink-soft); border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: var(--hard-lg); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .run.waiting { background: var(--butter); } .run.ok { background: var(--cream); } .run.bad { background: var(--blush); }
+  .run .head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .run .head b { font-size: 19px; font-weight: 800; font-stretch: 75%; letter-spacing: .01em; text-transform: uppercase; line-height: 1.05; }
+  .run .head .price { font: 600 13px var(--mono); color: #3f3c4e; margin-left: auto; }
+  .chip { font-size: 12px; font-weight: 800; font-stretch: 75%; letter-spacing: .04em; text-transform: uppercase; border: 2px solid var(--ink); border-radius: 8px; padding: 4px 8px; background: #fff; white-space: nowrap; box-shadow: 2px 2px 0 var(--ink); }
+  .chip.running { background: var(--sky); } .chip.waiting { background: var(--ink-soft); color: var(--butter); } .chip.ok { background: var(--lime); } .chip.bad { background: var(--coral); }
+  .run .xp-browser { box-shadow: none; border-width: 2px; border-radius: 12px; }
+  .run .xp-browser .bar { height: 30px; border-bottom-width: 2px; padding: 0 10px; gap: 6px; }
+  .run .xp-browser .bar span.d { width: 9px; height: 9px; }
+  .run .xp-browser .addr { font-size: 10.5px; padding: 2px 10px; }
+  .mini { aspect-ratio: 1280 / 800; display: grid; place-items: center; color: #8d8a9c; font: 500 12px var(--mono); background: var(--tooltip); }
+  .mini img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; align-self: stretch; }
+  .pats { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pat { font-size: 11.5px; font-weight: 700; font-stretch: 87.5%; border: 2px solid var(--ink); border-radius: 8px; padding: 2px 7px; background: #fff; }
+  .pat:nth-child(4n+1) { background: var(--lavender); } .pat:nth-child(4n+2) { background: var(--sky); } .pat:nth-child(4n+3) { background: var(--coral); } .pat:nth-child(4n+4) { background: var(--lime); }
+  .ask:empty { display: none; }
+  .ask { border-top: 2px dashed var(--ink); padding-top: 10px; font-size: 15px; }
+  .ask .opts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .ask .opts button { padding: 9px 13px; border: 2.5px solid var(--ink); border-radius: 11px; box-shadow: 0 4px 0 var(--ink); background: var(--card); color: var(--ink); font-weight: 700; font-stretch: 75%; letter-spacing: .03em; font-size: 14px; text-transform: uppercase; cursor: pointer; }
+  .ask .opts button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .ask .opts button.go { background: var(--lime); } .ask .opts button.no { background: var(--coral); } .ask .opts button:disabled { opacity: .5; }
+  .code { font: 600 14px var(--mono); background: var(--ink-soft); color: var(--lime); padding: 2px 8px; border-radius: 6px; }
+  .final .hint { color: #3f3c4e; }
+  .links a { font-size: 14px; font-weight: 700; font-stretch: 87.5%; margin-right: 12px; }
+  @media (max-width: 900px) { .scan { grid-template-columns: 1fr; } .deco { display: none; } }
 </style>
 </head>
 <body>
-<header><a class="brand" href="/">Exit<span>Pass</span></a><a class="nav" href="/">Cancel a single subscription →</a></header>
-<main>
+<header class="xp-header">
+  <div class="xp-left"><a class="xp-logo" href="/">EXITPASS</a><span class="xp-status"><span class="xp-dot"></span>Agents online</span></div>
+  <nav class="xp-nav"><a href="/">CANCEL ONE</a><a href="/inbox" class="on">INBOX</a></nav>
+</header>
+<main class="xp-main">
   <section class="step on" id="s-signin"><div class="center">
-    <h1>Find every subscription. Cancel them in one click.</h1>
-    <p class="lede">ExitPass reads your inbox, finds what you're paying for, and sends agents to cancel the ones you pick, through each company's own website.</p>
-    <div class="card" style="text-align:left">
-      <label for="email"><b>Sign in with your email</b></label>
-      <input type="email" id="email" value="sam.taylor@example.com">
-      <button class="primary" id="signin" style="width:100%">Continue with email</button>
-      <p class="hint" style="margin:10px 0 0">Demo account: no password needed.</p>
+    <span class="deco xp-sticker" aria-hidden="true" style="left:-22%;top:46%;transform:rotate(-8deg);background:var(--butter)">8 subscriptions?</span>
+    <span class="deco xp-term" aria-hidden="true" style="right:-24%;top:30%;transform:rotate(6deg)">£276.93 / mo → £0</span>
+    <div class="xp-label">FRAME 01 — SIGN IN</div>
+    <div class="xp-tiles" aria-label="ExitPass"><span class="xp-tile">E</span><span class="xp-tile">X</span><span class="xp-tile">I</span><span class="xp-tile">T</span><span class="xp-tile gap"></span><span class="xp-tile">P</span><span class="xp-tile">A</span><span class="xp-tile">S</span><span class="xp-tile">S</span></div>
+    <h1 class="xp-statement">Find every subscription. Cancel them in <em>one click.</em></h1>
+    <p class="xp-lede">ExitPass reads your inbox, finds what you're paying for, and sends agents to cancel the ones you pick, through each company's own website.</p>
+    <div class="xp-card">
+      <label for="email">Sign in with your email</label>
+      <input type="email" id="email" class="xp-field" value="sam.taylor@example.com">
+      <button class="xp-press lime" id="signin" style="width:100%">Continue with email →</button>
+      <p class="hint" style="margin:14px 0 0">Demo account: no password needed.</p>
     </div></div></section>
 
   <section class="step" id="s-connect"><div class="center">
-    <h1>Connect your inbox</h1>
-    <p class="lede">An ExitPass agent reads your receipts the way you would, read-only: it never replies, deletes or clicks out.</p>
-    <div class="card providers">
-      <button disabled>Gmail <span class="hint">(coming soon)</span></button>
-      <button disabled>Outlook <span class="hint">(coming soon)</span></button>
-      <button class="primary" id="connect">Postbox demo inbox: sam.taylor@example.com</button>
+    <div class="xp-label">FRAME 02 — CONNECT</div>
+    <h1 class="xp-statement">Connect your <em>inbox</em></h1>
+    <p class="xp-lede">An ExitPass agent reads your receipts the way you would, read-only: it never replies, deletes or clicks out.</p>
+    <div class="xp-card providers">
+      <button class="prov" disabled>Gmail <span class="soon">SOON</span></button>
+      <button class="prov" disabled>Outlook <span class="soon">SOON</span></button>
+      <button class="xp-press lime" id="connect">Postbox demo inbox · sam.taylor@example.com</button>
     </div>
-    <p class="hint" id="connectErr"></p></div></section>
+    <p class="dark-hint" id="connectErr"></p></div></section>
 
   <section class="step" id="s-scan">
-    <h1 style="font-size:30px">Reading your inbox…</h1>
-    <p class="hint" id="scanMeter">Starting the agent</p>
-    <div class="scan"><div class="feed" id="feed"></div><div><div class="frame" id="frame">Opening your inbox…</div>
-      <p class="hint"><a id="scanView" target="_blank" rel="noopener" style="display:none">Watch in Agent View ↗</a></p></div></div>
+    <div class="xp-label">FRAME 03 — READING YOUR INBOX</div>
+    <div class="scanhead"><h1 class="xp-statement" style="font-size:clamp(40px,4.6vw,72px)">Reading your <em>inbox…</em></h1><span class="xp-term" id="scanMeter">starting the agent</span></div>
+    <div class="scan"><div class="feed" id="feed"></div><div>
+      <div class="xp-browser"><div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="addr">postbox · sam.taylor@example.com</span></div><div class="view" id="frame">Opening your inbox…</div></div>
+      <p style="margin-top:12px"><a id="scanView" class="xp-pill ghost" target="_blank" rel="noopener" style="display:none">Agent View ↗</a></p></div></div>
   </section>
 
   <section class="step" id="s-results">
+    <div class="xp-label">FRAME 04 — WHAT YOU'RE PAYING FOR</div>
     <p class="total" id="total"></p>
-    <p class="lede" id="totalSub"></p>
+    <p class="xp-lede" id="totalSub"></p>
     <div class="subs" id="subs"></div>
     <label class="consent"><input type="checkbox" id="consent" checked>
       <span><b>Decline every offer and confirm each cancellation for me.</b><br><span class="hint">ExitPass will still stop and ask you before paying any fee or charge.</span></span></label>
-    <button class="primary" id="cancelAll">Cancel</button>
+    <button class="xp-press lime" id="cancelAll">Cancel</button>
     <details class="excluded"><summary id="exclSummary"></summary><ul id="excl"></ul></details>
   </section>
 
   <section class="step" id="s-dash">
-    <div class="bar"><span><span class="big" id="dCancelled">0</span> <span class="lbl" id="dOf">cancelled</span></span>
-      <span><span class="big" id="dSaved">£0.00</span> <span class="lbl">a month saved</span></span>
-      <span><span class="big" id="dPatterns">0</span> <span class="lbl">dark patterns defeated</span></span></div>
+    <div class="xp-label">FRAME 05 — CANCELLING</div>
+    <div class="bar"><span class="stat"><span class="big" id="dCancelled">0</span> <span class="lbl" id="dOf">cancelled</span></span>
+      <span class="stat"><span class="big" id="dSaved">£0.00</span> <span class="lbl">a month saved</span></span>
+      <span class="stat"><span class="big" id="dPatterns">0</span> <span class="lbl">dark patterns defeated</span></span></div>
     <div class="grid" id="grid"></div>
   </section>
 </main>
@@ -140,7 +177,7 @@ async function pollScan(runId) {
       if (e.kind === "error") $("feed").insertAdjacentHTML("beforeend", `<div class="ev" style="color:var(--bad)">✗ ${esc(e.message)}</div>`);
       if (e.kind === "discovered") return showResults(e);
     }
-    $("scanMeter").textContent = `Agent step ${steps} · ${Math.round((Date.now() - t0) / 1000)}s`;
+    $("scanMeter").textContent = `step ${steps} · ${Math.round((Date.now() - t0) / 1000)}s`;
     if (r && r.done) return;
     await new Promise((res) => setTimeout(res, 900));
   }
@@ -149,7 +186,7 @@ async function pollScan(runId) {
 function showResults(e) {
   found = e;
   const subs = e.subscriptions || [];
-  $("total").innerHTML = `${money(e.monthly_total)} <small>a month across ${subs.length} subscriptions</small>`;
+  $("total").innerHTML = `<b>${money(e.monthly_total)}</b> <small>a month across ${subs.length} subscriptions</small>`;
   $("totalSub").textContent = `That's ${money(e.yearly_total)} a year. Pick what to cancel.`;
   $("subs").innerHTML = subs.map((s, i) => `
     <label class="sub on"><input type="checkbox" data-i="${i}" ${s.url ? "checked" : "disabled"}>
@@ -199,8 +236,9 @@ function renderBulk(b) {
     let el = document.getElementById("run-" + c.run_id);
     if (!el) {
       el = document.createElement("div"); el.id = "run-" + c.run_id; el.className = "run";
-      el.innerHTML = `<div class="head"><b>${esc(c.service)}</b><span class="hint">${money(c.price)}/mo</span><span class="chip"></span></div>
-        <div class="mini">Queued</div><div class="pats"></div><div class="ask"></div><div class="final"></div>`;
+      el.innerHTML = `<div class="head"><b>${esc(c.service)}</b><span class="price">${money(c.price)}/mo</span><span class="chip"></span></div>
+        <div class="xp-browser"><div class="bar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="addr">${esc(c.service)}</span></div><div class="mini">Queued</div></div>
+        <div class="pats"></div><div class="ask"></div><div class="final"></div>`;
       $("grid").appendChild(el);
     }
     const label = { queued: ["Queued", ""], running: ["Working", "running"], waiting: ["Needs you", "waiting"] }[c.phase]
