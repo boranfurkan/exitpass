@@ -74,6 +74,10 @@ Each maze has 3 to 5 obstacles in random order, plus a final confirmation page, 
 
 In every run, ExitPass asked before deciding on each deal to stay (and turned them down, as auto-pilot answered), switched preselected pause and downgrade options back to "cancel", unticked pre-ticked marketing consent wherever there was one, asked for approval before the final click, and reported a confirmation code that matched the one the service issued. Detection is the share of dark-pattern *types* in the maze that the agent logged.
 
+**Your decisions win, even when they mean not cancelling.** `python -m exitpass.scenarios` runs the opposite cases, and both pass:
+- **Accept the offer:** the user accepts "50% off for 3 months". ExitPass keeps the subscription, reports `not_cancelled`, and verification agrees.
+- **Deny the final click:** the user denies approval for "Yes, cancel my subscription". ExitPass stops, reports `not_cancelled`, and verification agrees.
+
 ## Run it
 
 ```bash
@@ -84,7 +88,9 @@ cp .env.example .env    # add your HAI_API_KEY from https://platform.hcompany.ai
 .venv/bin/python -m exitpass.server       # web app → http://127.0.0.1:8000
 .venv/bin/python -m exitpass.cli          # terminal: shuffles a gauntlet; you answer questions in the terminal
 .venv/bin/python -m exitpass.cli --auto   # auto-pilot: keeps cancelling, approves
-.venv/bin/python -m pytest -q             # parity tests
+.venv/bin/python -m exitpass.bench --runs 6   # reliability benchmark on shuffled mazes
+.venv/bin/python -m exitpass.scenarios        # user-control scenarios (accept offer, deny final click)
+.venv/bin/python -m pytest -q                 # parity tests
 ```
 
 ## Project layout
@@ -102,6 +108,7 @@ exitpass/
   web/index.html       the UI
   gauntlet.py          Python mirror of docs/core.js
   bench.py             reliability benchmark
+  scenarios.py         user-control scenarios
   cli.py               terminal interface
 ```
 
