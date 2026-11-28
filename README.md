@@ -11,8 +11,14 @@ ExitPass is a computer-use agent that cancels subscriptions for you. Tell it wha
 
 Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on the [H Agents API](https://hub.hcompany.ai/agents-api).
 
+- 🚀 **Live demo** (hackathon day; runs on the ExitPass Gauntlet): https://gloves-capable-route-reaching.trycloudflare.com
 - 🎲 **Try the Gauntlet yourself:** https://boranfurkan.github.io/exitpass/ (every shuffle builds a new cancellation maze)
 - 🎥 **Demo video:** _link coming_
+- ▶️ **Public replays** (H Agent View, no login needed):
+  - [Voice-driven run: cancelled and verified](https://platform.hcompany.ai/agent-view/73ead477-0eef-47d5-a749-25dd6c38d2e9)
+  - [Hardest maze (5 traps): cancelled and verified](https://platform.hcompany.ai/agent-view/bfb09239-2e07-4862-a15d-e70e0b01cb1d)
+  - [User accepts the offer → ExitPass keeps the subscription](https://platform.hcompany.ai/agent-view/7b94b653-6df2-4a91-8ac7-7eb302b45062)
+  - [User denies the final click → ExitPass stops](https://platform.hcompany.ai/agent-view/d9bf4985-69c9-4011-b4ca-20443ce0c6ea)
 
 ## Why computer use
 
@@ -45,6 +51,7 @@ flowchart LR
   2. **Final screen:** a *separate* Holo call (Models API) reads the last screenshot and must agree the subscription is cancelled, not paused, downgraded or discounted. This check works on any website.
   3. **Detection score:** logged dark patterns are scored against the maze's ground truth.
 - **Evidence report:** a self-contained HTML page per run showing the verdict, your decisions, each dark pattern with its screenshot, and the final screen. It's what you'd send to a regulator or your bank.
+- **Voice (ElevenLabs):** ExitPass reads its questions, approval requests and verdict aloud ("Forkly is offering three months free. Say keep cancelling, or accept the offer."), and you can answer by voice or say what you want to cancel. Speech is transcribed with ElevenLabs Scribe and matched to the card's options; an unclear answer is never guessed, it asks again. The people most trapped in subscriptions often struggle most with fiddly websites, such as older users and blind or low-vision users, so ExitPass works hands-free.
 
 ## The ExitPass Gauntlet
 
@@ -83,7 +90,7 @@ In every run, ExitPass asked before deciding on each deal to stay (and turned th
 ```bash
 git clone https://github.com/boranfurkan/exitpass && cd exitpass
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # Python 3.10+
-cp .env.example .env    # add your HAI_API_KEY from https://platform.hcompany.ai/settings/api-keys
+cp .env.example .env    # add HAI_API_KEY (platform.hcompany.ai/settings/api-keys); optional ELEVENLABS_API_KEY for voice
 
 .venv/bin/python -m exitpass.server       # web app → http://127.0.0.1:8000
 .venv/bin/python -m exitpass.cli          # terminal: shuffles a gauntlet; you answer questions in the terminal
@@ -103,6 +110,7 @@ exitpass/
   agent.py             inline agent, custom tools, event handling, ExitResult
   prompts.py           consumer-advocate instructions and task
   verify.py            independent verification (code check + Holo final-screen read)
+  voice.py             ElevenLabs voice: spoken questions, answers by voice
   report.py            HTML evidence report
   server.py            FastAPI web app (live view, decisions, approvals over SSE)
   web/index.html       the UI
@@ -122,6 +130,6 @@ exitpass/
 
 ## Built with
 
-[H Company Agents API](https://hub.hcompany.ai/agents-api) and the `hai-agents` Python SDK · Holo4 through the [Models API](https://hub.hcompany.ai/models-api/overview) · FastAPI · GitHub Pages
+[H Company Agents API](https://hub.hcompany.ai/agents-api) and the `hai-agents` Python SDK · Holo4 through the [Models API](https://hub.hcompany.ai/models-api/overview) · [ElevenLabs](https://elevenlabs.io) text-to-speech and Scribe speech-to-text · FastAPI · GitHub Pages · Cloudflare Tunnel
 
 MIT licensed.
