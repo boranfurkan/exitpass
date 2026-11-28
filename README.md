@@ -11,7 +11,7 @@ ExitPass reads your inbox, finds every subscription you're paying for, and cance
 
 Built at the H Company Computer Use Agents Hackathon (London, 28 Nov 2026) on the [H Agents API](https://hub.hcompany.ai/agents-api).
 
-- 🚀 **Live demo** (hackathon day, while the demo laptop is online): https://formation-stud-following-court.trycloudflare.com (demo inbox; real Gmail works when you run it locally)
+- 🚀 **Live demo** (hosted on Google Cloud Run): https://exitpass-859158679924.europe-west2.run.app (demo inbox; real Gmail works when you run it locally)
 - 🎲 **Try the Gauntlet yourself:** https://boranfurkan.github.io/exitpass/ (every shuffle builds a new cancellation maze)
 - 🎥 **Demo video:** _link coming_
 - ▶️ **Public replays** (H Agent View, no login needed):
@@ -246,6 +246,20 @@ cp .env.example .env    # add HAI_API_KEY (platform.hcompany.ai/settings/api-key
 | `GAUNTLET_BASE_URL` | Where the Gauntlet is hosted (default: GitHub Pages) |
 | `EXITPASS_MAX_RUNS` | Agents running at once (default 3; set it to your plan's concurrent-session limit) |
 | `EXITPASS_PUBLIC=1` | Public demo mode: agents may only visit the Gauntlet, and total runs and voice calls are capped |
+
+### Deploy to Google Cloud Run
+
+The live demo runs on Cloud Run from the included `Dockerfile`. It's one always-on instance, because agent runs live in the server's memory and keep working between requests (which is also why serverless hosts such as Vercel don't fit).
+
+```bash
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+# env.yaml holds HAI_API_KEY (and optional ELEVENLABS_API_KEY); keep it out of git
+gcloud run deploy exitpass --source . --region europe-west2 --allow-unauthenticated \
+  --min-instances 1 --max-instances 1 --no-cpu-throttling --memory 1Gi --timeout 3600 \
+  --env-vars-file env.yaml
+```
+
+The container runs in public demo mode (`EXITPASS_PUBLIC=1`): Gauntlet-only, with run and voice caps. Real Gmail stays local-only by design. `.gcloudignore` and `.dockerignore` keep `.env` out of the upload and the image.
 
 ## Project layout
 
